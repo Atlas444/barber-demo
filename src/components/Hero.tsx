@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { ArrowDown, ArrowRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { brand } from '../data/brand'
 import { useBooking } from '../lib/BookingContext'
@@ -8,6 +8,7 @@ import { gsap, matches, MOTION_OK } from '../lib/scroll'
 import { Ambient } from './Ambient'
 import { Button, expo, Lines, Magnetic, RouteLink } from './ui'
 
+const cta = 'group/cta min-h-13.5! w-full px-4! text-base! md:px-7!'
 const tones: Record<string, string> = { open: 'bg-[#8fbf8a]', break: 'bg-gold', closed: 'bg-[#c9705f]' }
 
 function Dot({ tone }: { tone: string }) {
@@ -49,7 +50,7 @@ function LiveCard() {
   return (
     <aside aria-label="Canlı stüdyo durumu" className="panel p-6">
       <p className="label text-gold">Canlı stüdyo</p>
-      <p className="mt-3 flex items-center gap-3 font-display text-2xl"><Dot tone={status.tone} />{status.label}</p>
+      <p role="status" className="mt-3 flex items-center gap-3 font-display text-2xl"><Dot tone={status.tone} />{status.label}</p>
       <p className="mt-1 text-sm text-mute">{status.detail}</p>
       <div className="mt-5 flex items-center justify-between border-t border-line pt-4">
         <p className="font-medium"><span className="font-mono text-gold">{freeMasters.length}/{brand.masters.length}</span> usta müsait</p>
@@ -94,27 +95,35 @@ export function Hero({ ready }: { ready: boolean }) {
       <div className="wrap relative grid flex-1 content-center items-center gap-12 py-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div>
           <div data-fade>
-            <motion.p role="status" className="label inline-flex max-md:hidden flex-wrap items-center gap-x-2.5 gap-y-1 border border-line bg-ink/60 px-3 py-2" {...appear(0.4)}>
+            <motion.p className="flex items-center gap-3 text-[11px] font-medium tracking-[.2em] text-gold uppercase md:text-xs" {...appear(0.4)}>
+              <span aria-hidden className="h-px w-8 shrink-0 bg-gradient-to-r from-transparent to-gold md:w-12" />{brand.descriptor}
+            </motion.p>
+            {/* Geniş ekranda durum sağdaki kartta, mobilde alttaki kartta yazar */}
+            <motion.p role="status" className="label mt-5 hidden flex-wrap md:inline-flex lg:hidden items-center gap-x-2.5 gap-y-1 border border-line bg-ink/60 px-3 py-2" {...appear(0.4)}>
               <Dot tone={status.tone} />
               <span>{status.label}</span>
               <span className="text-mute">{status.detail}</span>
             </motion.p>
           </div>
 
-          <h1 className="font-brand text-[clamp(2.75rem,13vw,5.5rem)] leading-none md:mt-6 md:leading-[.95] lg:text-[clamp(4rem,min(6.6vw,13svh),6.25rem)]">
+          <h1 className="mt-4 font-brand text-[clamp(2.75rem,13vw,5.5rem)] leading-none md:mt-6 md:leading-[.95] lg:text-[clamp(4rem,min(6.6vw,13svh),6.25rem)]">
             {brand.heroLines.map((line, i) => (
               <span key={line} data-line={i} className="block">
-                <Lines show={ready} delay={0.05 + i * 0.1} lines={[line]} />
+                <Lines show={ready} delay={0.05 + i * 0.1} lines={[i ? <span className="bg-gradient-to-br from-[#f3dfb4] via-gold to-[#9a7a42] bg-clip-text pr-[.08em] font-semibold text-transparent italic">{line}</span> : line]} />
               </span>
             ))}
           </h1>
 
           <div data-fade>
             <motion.div {...appear(0.5)}>
-              <p className="mt-4 max-w-[36ch] md:mt-6 text-[clamp(1.0625rem,1.5vw,1.25rem)] leading-relaxed text-bone/85">{brand.intro}</p>
+              <p className="mt-4 max-w-[30ch] text-[clamp(1.125rem,1.6vw,1.375rem)] leading-relaxed text-balance text-bone/80 md:mt-6">{brand.intro}</p>
               <div className="mt-6 flex flex-wrap gap-2.5 max-md:*:flex-1 max-md:[&_a]:w-full md:mt-7">
-                <Magnetic><Button href="#randevu">Randevu al</Button></Magnetic>
-                <Magnetic><Button kind="line" href="#stil-bulucu">Stilini bul <ArrowDown size={16} strokeWidth={1.75} /></Button></Magnetic>
+                <Magnetic>
+                  <Button href="#randevu" className={`${cta} bg-linear-to-b from-[#ecd5a3] via-gold to-[#ac8a4e] font-semibold! shadow-[inset_0_1px_0_rgba(255,255,255,.55),0_14px_34px_-14px_rgba(201,169,110,.75)] hover:brightness-110`}>
+                    Randevu al <ArrowRight size={18} strokeWidth={2} className="transition-transform duration-300 group-hover/cta:translate-x-1" />
+                  </Button>
+                </Magnetic>
+                <Magnetic><Button kind="line" href="#stil-bulucu" className={`${cta} border-gold/45! bg-ink/40! text-[#ecd5a3]! backdrop-blur-sm hover:border-gold! hover:bg-gold/10!`}>Stilini bul</Button></Magnetic>
               </div>
               <div role="status" className="mt-3 flex items-center justify-between gap-4 border border-gold/35 bg-raised/50 px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,.07)] backdrop-blur-md md:hidden">
                 <div className="min-w-0">

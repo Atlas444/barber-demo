@@ -78,7 +78,7 @@ export const brand = {
   heroLines: ['Atlas', 'Barber Lab'],
   descriptor: 'Erkek berberi ve bakım stüdyosu',
   tagline: 'Kartal / İstanbul · Est. 2019',
-  intro: 'Sana uygun saç stilini bul, ustanı ve saatini seç; randevun saniyeler içinde hazır.',
+  intro: 'Stilini bul, ustanı seç, saatini ayır. Gerisi bizde.',
   seo: {
     title: 'Atlas Barber Lab | Kartal Erkek Berberi',
     description:
