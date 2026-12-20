@@ -2,7 +2,7 @@
 
 Kartal'daki bir erkek berberi için tek sayfalık, koyu/altın temalı tanıtım + randevu sitesi. Başka esnaflara uyarlanan **ana şablon**. Arayüz dili Türkçe (ç ğ ı İ ö ş ü eksiksiz).
 
-Yığın: Vite 8, React 19, TypeScript 7, Tailwind v4 (`src/index.css` içinde `@theme`), Framer Motion, GSAP ScrollTrigger + Lenis, lucide-react. Sunucu yok. Yazı tipleri (Google Fonts): Playfair Display (`font-brand`: marka adı, hero ve bölüm başlıkları), Archivo (`font-display`: kart başlıkları, fiyatlar), Geist, Geist Mono.
+Yığın: Vite 8, React 19, TypeScript 7, Tailwind v4 (`src/index.css` içinde `@theme`), Framer Motion, GSAP ScrollTrigger + Lenis, lucide-react. Sunucu: tek Netlify fonksiyonu + Supabase. Yazı tipleri (Google Fonts): Playfair Display (`font-brand`: marka adı, hero ve bölüm başlıkları), Archivo (`font-display`: kart başlıkları, fiyatlar), Geist, Geist Mono.
 
 ## Komutlar
 - `npm run dev`: geliştirme, http://localhost:5173
@@ -11,8 +11,9 @@ Yığın: Vite 8, React 19, TypeScript 7, Tailwind v4 (`src/index.css` içinde `
 - `npm run preview`: `dist` önizleme
 
 ## Dosya haritası
-- `src/data/brand.ts`: **tek ayar dosyası**. Marka, SEO, adres, telefon, saatler, hizmetler, çakışma kuralları (`overlaps`, `upgrade`), ustalar, stiller, Stil Bulucu, mekân, yorumlar, istatistikler, PIN. Saatler, hizmetler ve `upgrade.text` yalnızca **başlangıç verisidir**
+- `src/data/brand.ts`: **tek ayar dosyası**. Marka, SEO, adres, telefon, saatler, hizmetler, çakışma kuralları (`overlaps`, `upgrade`), ustalar, stiller, Stil Bulucu, mekân, yorumlar, istatistikler. Saatler, hizmetler ve `upgrade.text` yalnızca **başlangıç verisidir**
 - `src/services/availability.ts`: **merkezi veri katmanı**. Dükkân/usta durumu, haftalık saatler, özel günler, hizmetler, paket önerisi; doğrulama kuralları, `DEMO_MODE`, `Backend` arayüzü. Bileşenler `brand.services`/`brand.hours` okumaz: `useBooking()` içindeki `catalog` (aktif hizmetler) ve `hours` kullanılır
+- `netlify/functions/state.ts` + `netlify.toml`: Supabase'e giden tek uç, testi `src/services/state.test.ts`
 - `src/components/Admin.tsx` (panel kabuğu + Bugün), `AdminTabs.tsx` (Özel Gün, Saatler, Hizmetler)
 - `src/lib/booking.ts`: saat, slot, toplam, `bookingHints`, WhatsApp metni (saf mantık, testli)
 - `src/lib/BookingContext.tsx`: seçim durumu. `src/lib/scroll.ts`: Lenis/ScrollTrigger, `useModal`
@@ -45,15 +46,17 @@ Yığın: Vite 8, React 19, TypeScript 7, Tailwind v4 (`src/index.css` içinde `
 - Müşteriye özel metin bileşene yazılmaz, `brand.ts`'e girer.
 
 ## Yönetim paneli
-`#yonetim`, demo PIN `7745` (`brand.adminPin`). Renk, font ve düzen ayarı **eklenmez**.
+`#yonetim`. Renk, font ve düzen ayarı **eklenmez**.
 - **Bugün**: dükkân durumu, usta müsaitliği, randevu aralığı, kapalı slotlar
 - **Özel Gün**: "Yarın Kapalı", tarihe özel kapalı/saat (haftalık düzeni ezer)
 - **Saatler**: Pzt–Paz açık/kapalı ve saat
 - **Hizmetler**: ekle, düzenle, sil, pasif yap; paket önerisi metni ve avantaj. Avantaj ayrı saklanmaz, paket fiyatını değiştirir. Öneri hizmet id'lerine bağlıdır (`brand.upgrade`): parçası silinirse kapanır, geçici durdurma için pasif yap.
 
-**Demo modu:** (`DEMO_MODE`, `remote` boşken açık) veri yalnızca o tarayıcının `localStorage`'ında (`atlas-availability`); başka cihazlar görmez. "Varsayılana sıfırla" kaydı siler. PIN istemci kodunda göründüğü için güvenlik sağlamaz. Randevular kaydedilmez, WhatsApp mesajı olarak açılır.
+**Yayında:** veri Supabase `barber_state` tablosunda (`id = 'default'`, `payload` jsonb). Site `/.netlify/functions/state` adresinden okur (açılışta, sekmeye dönünce ve dakikada bir), panel oraya yazar. PIN'i sunucu doğrular. Netlify ortam değişkenleri: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PIN`. Bunlar koda, `VITE_` değişkenine ya da bu dosyaya **yazılmaz**. Kayıt tüm veriyi yazar (son yazan kazanır).
 
-**Gerçek teslimde:** `availability.ts` içindeki `remote`'a Supabase ya da Firebase için bir `Backend` (`watch`, `save`) ver; gerisi değişmez, demo modu kendiliğinden kapanır. `save` tüm kaydı yazar (son yazan kazanır), PIN yerine gerçek şifreli giriş kur, yazma yetkisini sunucu kurallarıyla sınırla.
+**Demo modu:** (`DEMO_MODE`) yalnızca `npm run dev`. Veri o tarayıcının `localStorage`'ında, PIN `1234`. "Varsayılana sıfırla" yalnızca burada görünür. `npm run preview` fonksiyonu çalıştırmaz: site varsayılanları gösterir, panel açılmaz.
+
+Randevular kaydedilmez, WhatsApp mesajı olarak açılır.
 
 ## Yeni müşteriye uyarlama
 1. Ana şablonu kopyala (`node_modules` ve `dist` hariç), `npm install`.
@@ -61,4 +64,4 @@ Yığın: Vite 8, React 19, TypeScript 7, Tailwind v4 (`src/index.css` içinde `
 3. Gerçek Google yorumlarını `reviews`'a gir. Google yorum linki için henüz alan yok; istenirse `brand.ts` ve `Reviews.tsx`'e ekle.
 4. `public/images/mekan/` fotoğraflarını ve gerekiyorsa `public/favicon.svg`'yi koy.
 5. `npm test`, `npm run build`, 390 px ve masaüstünde gözle kontrol.
-6. `dist` **içeriğini** alan adının kök dizinine yükle (yollar `/` ile başlar; alt klasör için Vite `base` ve görsel yolları değişmeli).
+6. Müşteri için Supabase'de `barber_state` tablosu aç, depoyu Netlify'a bağla, üç ortam değişkenini gir. Yalnızca `dist` yüklemek fonksiyonu yayınlamaz; panel çalışmaz.

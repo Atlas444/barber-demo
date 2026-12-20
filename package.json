@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --test src/lib/booking.test.ts src/services/availability.test.ts"
+    "test": "node --test src/lib/booking.test.ts src/services/availability.test.ts src/services/state.test.ts"
   },
   "dependencies": {
     "framer-motion": "^15.0.3",

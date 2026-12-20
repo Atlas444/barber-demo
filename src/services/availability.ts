@@ -3,7 +3,7 @@
  * hizmetler) yalnızca buradan okunur ve yazılır. src/data/brand.ts başlangıç verisidir: kayıtta `null`
  * olan alan oradan gelir.
  *
- * Gerçek müşteride `remote` alanına Supabase/Firebase için bir Backend ver; sitenin geri kalanı değişmez.
+ * Yayında veri netlify/functions/state.ts üzerinden Supabase'de, geliştirmede localStorage'da durur.
  */
 import { useSyncExternalStore } from 'react'
 import { brand, type Category, type Hours, type Service, type Span } from '../data/brand.ts'
@@ -114,11 +114,62 @@ const local: Backend = {
   save: (raw) => (raw === null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, raw)),
 }
 
-/** Canlı kurulumda buraya bulut Backend'i gelir. Boşken hiçbir env anahtarı gerekmez. */
-const remote = null as Backend | null
-/** Demoda her ziyaretçi yalnızca kendi tarayıcısındaki veriyi değiştirir. */
-export const DEMO_MODE = remote === null
-const backend = remote ?? local
+/** Yalnızca `npm run dev` demo modundadır; yayınlanan site hep sunucudaki ortak veriyi kullanır. */
+export const DEMO_MODE = !import.meta.env?.PROD
+
+const ENDPOINT = '/.netlify/functions/state'
+let pin = '' // yalnızca bellekte: sayfa yenilenince panel yeniden sorar
+let publish: (raw: string | null) => void = () => {}
+let writes = 0 // okuma sürerken yapılan kayıt, eski yanıtla ezilmesin
+let queue: Promise<unknown> = Promise.resolve() // kayıtlar sırayla gider
+
+async function request(method: string, body?: string) {
+  const res = await fetch(ENDPOINT, { method, body, cache: 'no-store', headers: pin ? { 'x-admin-pin': pin } : {} })
+  if (!res.ok) throw new Error(String(res.status))
+  return res
+}
+const rawOf = async (res: Response) => JSON.stringify(((await res.json()) as { payload: unknown }).payload)
+
+const remote: Backend = {
+  watch(onData) {
+    publish = onData
+    let last: string | null = null
+    const read = async () => {
+      if (document.hidden) return
+      const seen = writes
+      try {
+        const raw = await rawOf(await request('GET'))
+        if (seen === writes && raw !== last) onData((last = raw))
+      } catch {
+        /* sunucuya ulaşılamadı: eldeki veriyle devam, bir sonraki turda yeniden denenir */
+      }
+    }
+    void read()
+    setInterval(read, 60_000)
+    document.addEventListener('visibilitychange', read)
+  },
+  save(raw) {
+    writes++
+    const run = queue.then(() => request('PUT', raw ?? '{}')).finally(() => writes++)
+    queue = run.catch(() => {})
+    return run.then(() => {})
+  },
+}
+
+const backend = DEMO_MODE ? local : remote
+
+/** Panel girişi. Güncel veri yüklenmeden panel açılmaz; yoksa ilk kayıt sunucudakini varsayılanlarla ezerdi. */
+export async function login(input: string): Promise<'ok' | 'wrong' | 'offline'> {
+  if (DEMO_MODE) return input === '1234' ? 'ok' : 'wrong'
+  pin = input
+  try {
+    publish(await rawOf(await request('POST')))
+    return 'ok'
+  } catch (error) {
+    pin = ''
+    return (error as Error).message === '401' ? 'wrong' : 'offline'
+  }
+}
 
 let state = parse(null)
 let started = false

@@ -6,7 +6,7 @@ import { brand } from '../data/brand'
 import { isClosed, openDays, slotGrid, type Day } from '../lib/booking'
 import { useBooking } from '../lib/BookingContext'
 import { useModal } from '../lib/scroll'
-import { DEMO_MODE, INTERVALS, OFF_REASONS, resetAvailability, updateAvailability, type ShopMode } from '../services/availability'
+import { DEMO_MODE, INTERVALS, login, OFF_REASONS, resetAvailability, updateAvailability, type Availability, type ShopMode } from '../services/availability'
 import { Block, HoursTab, pill, ServicesTab, SpecialTab, Switch, type OnDirty } from './AdminTabs'
 import { Button, expo } from './ui'
 
@@ -64,19 +64,23 @@ export function Admin() {
 function Lock({ onUnlock }: { onUnlock: () => void }) {
   const id = useId()
   const [pin, setPin] = useState('')
-  const [wrong, setWrong] = useState(false)
-  const submit = (e: FormEvent) => {
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (pin === brand.adminPin) return onUnlock()
-    setWrong(true)
-    setPin('')
+    setBusy(true)
+    const result = await login(pin)
+    setBusy(false)
+    if (result === 'ok') return onUnlock()
+    setError(result === 'wrong' ? 'PIN yanlış, tekrar dene.' : 'Sunucuya ulaşılamadı, biraz sonra tekrar dene.')
+    if (result === 'wrong') setPin('')
   }
   return (
     <form onSubmit={submit} className="panel mx-auto mt-[12svh] grid w-[min(100%-2.5rem,360px)] gap-4 p-6">
       <label htmlFor={id} className="font-medium">İşletme PIN’i</label>
-      <input id={id} type="password" inputMode="numeric" autoComplete="off" data-autofocus value={pin} onChange={(e) => { setPin(e.target.value); setWrong(false) }} className="h-14 border border-bone/25 bg-ink px-4 text-center font-mono text-2xl tracking-[.4em] focus:border-gold" />
-      <p role="alert" className="min-h-5 text-sm text-[#e79a8b]">{wrong && 'PIN yanlış, tekrar dene.'}</p>
-      <Button type="submit">Giriş yap</Button>
+      <input id={id} type="password" autoComplete="off" data-autofocus value={pin} onChange={(e) => { setPin(e.target.value); setError('') }} className="h-14 border border-bone/25 bg-ink px-4 text-center font-mono text-2xl tracking-[.4em] focus:border-gold" />
+      <p role="alert" className="min-h-5 text-sm text-[#e79a8b]">{error}</p>
+      <Button type="submit" disabled={busy || !pin}>{busy ? 'Kontrol ediliyor…' : 'Giriş yap'}</Button>
     </form>
   )
 }
@@ -103,7 +107,7 @@ function Panel({ onDirty }: { onDirty: OnDirty }) {
       </div>
       {DEMO_MODE && (
         <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-          <p className="min-w-60 flex-1 text-sm text-mute">Demo modu: Değişiklikler yalnızca bu tarayıcıda kalır, başka ziyaretçileri etkilemez. Canlı kurulumda tüm müşterilere yansır.</p>
+          <p className="min-w-60 flex-1 text-sm text-mute">Demo modu: Değişiklikler yalnızca bu tarayıcıda kalır, başka ziyaretçileri etkilemez. Yayındaki sitede tüm müşterilere yansır.</p>
           <Button kind="line" onClick={() => void reset()}>Varsayılana sıfırla</Button>
         </div>
       )}
@@ -118,27 +122,30 @@ function TodayTab() {
   const day: Day | undefined = days.find((d) => d.key === dayKey) ?? days[0]
   const grid = day ? slotGrid(day, hours, a.interval) : []
   const closed = (day && a.closedSlots[day.key]) ?? []
+  const [failed, setFailed] = useState(false)
+  const save = async (change: (v: Availability) => Partial<Availability>) => setFailed(!(await updateAvailability(change)))
 
   // Geçmiş günler kayıtta birikmesin diye her yazmada ayıklanır
   const setClosed = (slots: string[]) =>
-    updateAvailability((v) => ({
+    save((v) => ({
       closedSlots: { ...Object.fromEntries(Object.entries(v.closedSlots).filter(([k]) => k >= now.dateKey)), [day!.key]: slots },
     }))
   const toggleSlot = (cell: string) =>
     setClosed(isClosed(cell, a.interval, closed) ? closed.filter((c) => !isClosed(cell, a.interval, [c])) : [...closed, cell])
   const setMaster = (id: string, reason: string | null) =>
-    updateAvailability((v) => {
+    save((v) => {
       const { [id]: _, ...rest } = v.mastersOff
       return { mastersOff: reason === null ? rest : { ...rest, [id]: reason } }
     })
 
   return (
     <div className="grid gap-3 lg:grid-cols-[5fr_7fr] lg:items-start">
+      {failed && <p role="alert" className="sticky top-16 z-10 border border-[#c9705f]/50 bg-raised px-4 py-3 text-sm text-[#e79a8b] lg:col-span-2">Son değişiklik kaydedilemedi, müşteriler görmüyor. Bağlantını kontrol edip tekrar dene.</p>}
       <div className="grid gap-3">
         <Block title="Dükkân durumu">
           <div className="grid grid-cols-3 gap-2">
             {modes.map(([id, text]) => (
-              <button key={id} type="button" aria-pressed={mode === id} onClick={() => updateAvailability(() => ({ shop: { mode: id, date: now.dateKey } }))} className={`${pill(mode === id)} min-h-14! text-sm! leading-tight`}>{text}</button>
+              <button key={id} type="button" aria-pressed={mode === id} onClick={() => save(() => ({ shop: { mode: id, date: now.dateKey } }))} className={`${pill(mode === id)} min-h-14! text-sm! leading-tight`}>{text}</button>
             ))}
           </div>
           <p className="mt-3 text-sm text-mute">Mola ve kapalı seçimi gece yarısı kendiliğinden normale döner.</p>
@@ -171,7 +178,7 @@ function TodayTab() {
 
       <Block title="Randevu saatleri">
         <div className="grid grid-cols-3 gap-2" role="group" aria-label="Randevu aralığı">
-          {INTERVALS.map((n) => <button key={n} type="button" aria-pressed={a.interval === n} onClick={() => updateAvailability(() => ({ interval: n }))} className={`${pill(a.interval === n)} font-mono`}>{n} dk</button>)}
+          {INTERVALS.map((n) => <button key={n} type="button" aria-pressed={a.interval === n} onClick={() => save(() => ({ interval: n }))} className={`${pill(a.interval === n)} font-mono`}>{n} dk</button>)}
         </div>
         <div className="no-scrollbar mt-4 grid grid-cols-4 gap-2 sm:grid-cols-7" role="group" aria-label="Gün">
           {days.map((d) => (

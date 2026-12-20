@@ -87,7 +87,6 @@ export const brand = {
 
   // Yönetim paneli (#yonetim) demo kilidi. Bu PIN tarayıcıya giden kodda görünür, güvenlik sağlamaz:
   // canlı satışta gerçek kimlik doğrulamaya (ör. Supabase Auth / Firebase Auth) geçir.
-  adminPin: '7745',
 
   phone: '0500 000 00 00',
   address,
