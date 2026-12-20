@@ -28,7 +28,7 @@ export function StyleFinder() {
                 <legend className="float-left mb-3 w-full font-medium">
                   <span className="mr-2 font-mono text-sm text-gold">{n + 1}</span>{q.title}
                 </legend>
-                <div className="clear-both flex flex-wrap gap-2">
+                <div className="clear-both flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-2">
                   {q.options.map(([id, text]) => {
                     const on = answers[q.id] === id
                     return (
@@ -37,7 +37,7 @@ export function StyleFinder() {
                         type="button"
                         aria-pressed={on}
                         onClick={() => setAnswers((a) => ({ ...a, [q.id]: id }))}
-                        className={`relative min-h-11 rounded-full border px-4 text-sm font-medium transition-colors duration-300 ${on ? 'border-gold text-ink' : 'border-line text-bone/85 hover:border-gold/60'}`}
+                        className={`relative min-h-11 rounded-full border px-4 text-sm max-sm:px-2 max-sm:last:odd:col-span-2 font-medium transition-colors duration-300 ${on ? 'border-gold text-ink' : 'border-line text-bone/85 hover:border-gold/60'}`}
                       >
                         {on && <motion.span layoutId={`finder-${q.id}`} className="absolute inset-0 rounded-full bg-gold" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
                         <span className="relative">{text}</span>

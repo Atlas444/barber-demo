@@ -24,7 +24,7 @@ export function Location() {
                 ))}
               </dl>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 max-sm:*:w-full">
               <Button href={brand.mapsDirectionsUrl}><Navigation size={16} strokeWidth={1.75} /> Yol tarifi al</Button>
               <Button kind="line" onClick={() => void copy(brand.address.full, 'Adres kopyalandı')}><Copy size={16} strokeWidth={1.75} /> Adresi kopyala</Button>
               <Button kind="line" href={`tel:${brand.phone.replace(/\s/g, '')}`}><Phone size={15} strokeWidth={1.75} /> {brand.phone}</Button>

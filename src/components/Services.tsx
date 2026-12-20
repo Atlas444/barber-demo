@@ -64,10 +64,10 @@ function Row({ service: s }: { service: Service }) {
   return (
     <article className={`panel relative md:hidden ${s.featured ? 'border-gold/60! bg-[linear-gradient(180deg,#2a2317,#14120f_75%)]!' : on ? 'border-gold/50!' : ''}`}>
       <details className="group/more">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 py-2 pr-14 pl-3 [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-18 cursor-pointer list-none items-center gap-3 py-3 pr-15 pl-4 [&::-webkit-details-marker]:hidden">
           <div className="min-w-0 flex-1">
-            <h3 className="text-sm leading-tight tracking-tight">{s.name}</h3>
-            <p className="mt-1 flex items-center gap-1.5 font-mono text-[11px] text-mute">
+            <h3 className="text-[15px] leading-snug tracking-tight">{s.name}</h3>
+            <p className="mt-1 flex items-center gap-1.5 text-[13px] text-mute">
               {s.minutes} dk
               {badge && <span className="text-gold">· {badge.split(' · ').at(-1)}</span>}
               <ChevronDown size={13} strokeWidth={1.75} className="transition-transform duration-300 group-open/more:rotate-180" aria-hidden />
@@ -75,7 +75,7 @@ function Row({ service: s }: { service: Service }) {
           </div>
           <span className="shrink-0 font-display text-[15px] tabular-nums">{formatTL(s.price)}</span>
         </summary>
-        <div className="border-t border-line px-3 py-2.5 text-[13px] leading-normal">
+        <div className="border-t border-line px-4 py-3.5 text-sm leading-relaxed">
           <p className="text-[#bdb5a6]">{s.description} {s.details}</p>
           <p className="mt-1.5 text-bone/85">{s.features.join(' · ')}</p>
         </div>
@@ -85,7 +85,7 @@ function Row({ service: s }: { service: Service }) {
         aria-pressed={on}
         aria-label={`${s.name}: ${on ? 'seçildi, çıkar' : 'ekle'}`}
         onClick={() => toggle(s.id)}
-        className="absolute top-1.5 right-1.5 grid size-11 place-items-center"
+        className="absolute top-3.5 right-2 grid size-11 place-items-center"
       >
         <span className={`grid size-8 place-items-center rounded-full border transition-colors duration-300 ${on ? 'border-gold bg-gold text-ink' : 'border-bone/25'}`}>
           {on ? <Check size={15} strokeWidth={2.25} /> : <Plus size={15} strokeWidth={2} />}
@@ -104,9 +104,9 @@ export function Services() {
   const list = catalog.filter((s) => tab === 'all' || s.categories.includes(tab))
 
   return (
-    <section id="hizmetler" tabIndex={-1} className="section border-t border-line bg-coal max-md:scroll-mt-8 max-md:py-9">
+    <section id="hizmetler" tabIndex={-1} className="section border-t border-line bg-coal">
       <div className="wrap">
-        <Head n="01" title="Hizmetler ve Fiyatlar" className="mb-4 md:mb-7">
+        <Head n="01" title="Hizmetler ve Fiyatlar" className="mb-6 md:mb-7">
           <div role="group" aria-label="Hizmet filtresi" className="flex rounded-full border border-line bg-ink/60 p-1 max-sm:w-full">
             {shown.map((t) => (
               <button
@@ -122,7 +122,7 @@ export function Services() {
             ))}
           </div>
         </Head>
-        <ul className="spotlight-group relative grid grid-cols-1 gap-x-4 gap-y-1.5 md:grid-cols-2 md:gap-y-5 lg:grid-cols-3" onPointerMove={followLight}>
+        <ul className="spotlight-group relative grid grid-cols-1 gap-x-4 gap-y-2.5 md:grid-cols-2 md:gap-y-5 lg:grid-cols-3" onPointerMove={followLight}>
           <AnimatePresence mode="popLayout" initial={false}>
             {list.map((s) => (
               <motion.li key={s.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4, ease: expo }}>

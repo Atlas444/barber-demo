@@ -60,7 +60,7 @@ export function Venue() {
           ))}
         </ul>
 
-        <div className="panel mt-3 flex flex-wrap items-center gap-x-7 gap-y-2.5 px-4 py-3.5 text-sm text-bone/85">
+        <div className="panel mt-3 flex flex-wrap items-center gap-x-7 gap-y-2.5 px-4 py-3.5 text-sm max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-3 max-sm:gap-y-4 max-sm:py-5 max-sm:text-[13px] text-bone/85">
           {brand.venueFeatures.map(({ icon, text }) => {
             const Icon = icons[icon]
             return <span key={text} className="inline-flex items-center gap-2"><Icon size={16} strokeWidth={1.5} className="text-gold" aria-hidden />{text}</span>

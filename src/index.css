@@ -74,6 +74,10 @@
 }
 @utility section {
   padding-block: clamp(3.5rem, 5vw, 4.25rem);
+  /* Mobilde bağlantıyla gelince başlık üst menünün altında kalmasın */
+  @media (width < 48rem) {
+    scroll-margin-top: 1.25rem;
+  }
 }
 /* Teknik etiket: numara, süre, durum */
 @utility label {

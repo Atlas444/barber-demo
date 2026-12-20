@@ -18,7 +18,7 @@ export function ServiceRow({ service: s, onToggle }: { service: Service; onToggl
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] leading-tight font-medium">{s.name}</span>
         <span className="mt-1 block truncate text-[13px] text-mute">
-          <span className="mr-2 font-mono text-xs text-bone/70">{s.minutes} dk</span>{s.description}
+          <span className="mr-2 font-mono text-xs text-bone/70">{s.minutes} dk</span><span className="max-sm:hidden">{s.description}</span>
         </span>
       </span>
       <span className="font-mono text-sm whitespace-nowrap text-gold sm:text-[15px]">{formatTL(s.price)}</span>

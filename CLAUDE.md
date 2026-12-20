@@ -35,11 +35,11 @@ Yığın: Vite 8, React 19, TypeScript 7, Tailwind v4 (`src/index.css` içinde `
 | 08 | Konum & İletişim + Footer | `konum` | `Closing` |
 
 ## Korunacak kurallar
-- **Kesim Rehberi** düz grid: masaüstü 3×2, tablet 2×3, mobil 2 sütun (kısa görsel; ayrıntı dokununca açılır). GSAP yatay kaydırma/pin geri gelmez; stil kartında ve büyük görünümde "Bu stil için randevu al" butonu olmaz.
+- **Kesim Rehberi** düz grid: masaüstü 3×2, tablet 2×3, mobil 2 sütun (kare görsel, ad ve özet; ayrıntı dokununca açılır). GSAP yatay kaydırma/pin geri gelmez; stil kartında ve büyük görünümde "Bu stil için randevu al" butonu olmaz.
 - **Ustalar**: yüzde, puan ya da bar yok. Deneyim yılı, odak alanları, kısa not, canlı müsaitlik rozeti kalır.
 - Ekranda "Fotoğraf ekle:", kırık görsel ya da eski "MAKAS & FORM" adı görünmez.
 - **Hero** sade çağrı metni ve sabit "Yol Tarifi Al" bağlantısıyla (`mapsDirectionsUrl`, yeni sekme) tek ekrana sığar: 390×844, 1366×768, 1440×900.
-- Mobil (<768 px) kompakt ve dikey: hizmetler ince açılır satır (`Services.tsx` içinde `Row`, masaüstü `Card`), ustalar 2 sütun. Bu üç bölümde yatay kaydırma/carousel yok, taşma yok (360 ve 390 px'te kontrol et).
+- Mobil (<768 px) kompakt ve dikey: hizmetler ince açılır satır (`Services.tsx` içinde `Row`, masaüstü `Card`), ustalar 2 sütun (not "Hakkında" ile açılır, dar sütuna paragraf konmaz). Bu üç bölümde yatay kaydırma/carousel yok, taşma yok (360 ve 390 px'te kontrol et).
 - **Yorumlar** mobilde (<768 px) tek kartlık dikey dönme dolap (`Reviews.tsx` içinde `Wheel`): sürükleme yalnızca kartta çalışır, kart dışı normal sayfa kaydırmasıdır. Masaüstü kayan şerit.
 - **Randevu uyarıları** (çakışma, paket avantajı) engellemez: "Devam et" hep çalışır.
 - Preloader, `prefers-reduced-motion` desteği, klavye/odak davranışı bozulmaz.
