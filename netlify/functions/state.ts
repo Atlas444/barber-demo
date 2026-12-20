@@ -17,13 +17,34 @@ const digest = async (text: string) => new Uint8Array(await crypto.subtle.digest
 // shortcut: deneme sınırı yok, kısa PIN denenerek bulunabilir; uzun ADMIN_PIN kullan, gerekirse Netlify rate limit kuralı ekle
 const pinOk = async (req: Request, pin: string) => (await digest(req.headers.get('x-admin-pin') ?? '')) === (await digest(pin))
 
+// Netlify alanına yapıştırırken sona eklenen boşluk veya satır sonu başlığı geçersiz kılar
+const env = (name: string) => (process.env[name] ?? '').trim()
+
+class SupabaseError extends Error {}
+
+/** Anahtarın kendisi değil, yalnızca türü: yanlış anahtar yapıştırıldığını ele verir. */
+function keyKind() {
+  const key = env('SUPABASE_SERVICE_ROLE_KEY')
+  if (!key.startsWith('eyJ')) return key.startsWith('sb_secret_') ? 'sb_secret' : key.startsWith('sb_publishable_') ? 'sb_publishable (yanlış anahtar)' : 'tanınmayan biçim'
+  try {
+    const { role, ref } = JSON.parse(atob(key.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+    return `jwt, role=${role}, proje ${env('SUPABASE_URL').includes(`//${ref}.`) ? 'aynı' : 'FARKLI'}`
+  } catch {
+    return 'bozuk jwt'
+  }
+}
+
 async function supabase(query: string, init: RequestInit = {}) {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY!
-  const res = await fetch(`${process.env.SUPABASE_URL!.replace(/\/+$/, '')}/rest/v1/barber_state${query}`, {
+  const key = env('SUPABASE_SERVICE_ROLE_KEY')
+  const res = await fetch(`${env('SUPABASE_URL').replace(/\/+$/, '')}/rest/v1/barber_state${query}`, {
     ...init,
-    headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json', ...init.headers },
+    // sb_secret_ anahtarları JWT değildir, Bearer olarak gönderilmez
+    headers: { apikey: key, ...(key.startsWith('eyJ') && { authorization: `Bearer ${key}` }), 'content-type': 'application/json', ...init.headers },
   })
-  if (!res.ok) throw new Error(`Supabase ${res.status}: ${await res.text()}`)
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { code?: string; message?: string; hint?: string }
+    throw new SupabaseError([`HTTP ${res.status}`, body.code, body.message, body.hint].filter(Boolean).join(' | '))
+  }
   return res
 }
 
@@ -51,17 +72,20 @@ async function write(req: Request) {
 }
 
 export default async (req: Request) => {
-  const missing = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'ADMIN_PIN'].filter((k) => !process.env[k])
+  const missing = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'ADMIN_PIN'].filter((k) => !env(k))
   if (missing.length) {
     console.error('Eksik ortam değişkeni:', missing.join(', '))
     return json(500, { error: 'Sunucu ayarı eksik.' })
   }
   if (!['GET', 'POST', 'PUT'].includes(req.method)) return json(405, { error: 'Desteklenmeyen istek.' })
-  if (req.method !== 'GET' && !(await pinOk(req, process.env.ADMIN_PIN!))) return json(401, { error: 'PIN yanlış.' })
+  if (req.method !== 'GET' && !(await pinOk(req, env('ADMIN_PIN')))) return json(401, { error: 'PIN yanlış.' })
   try {
     return req.method === 'PUT' ? await write(req) : await read()
   } catch (error) {
-    console.error(error) // ayrıntı yalnızca Netlify günlüğünde
-    return json(502, { error: 'Veritabanına ulaşılamadı.' })
+    // Beklenmeyen hatanın metni başlıktaki anahtarı içerebilir: yalnızca türü yazılır
+    const detail = error instanceof SupabaseError ? error.message : `Bağlantı hatası: ${(error as Error).name}`
+    console.error('Supabase:', detail, '| anahtar:', keyKind())
+    // shortcut: teşhis için ayrıntı herkese görünür, bağlantı çalışınca detail ve key kaldırılacak
+    return json(502, { error: 'Veritabanına ulaşılamadı.', detail, key: keyKind() })
   }
 }
