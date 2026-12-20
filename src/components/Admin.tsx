@@ -2,17 +2,16 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { brand } from '../data/brand'
 import { isClosed, openDays, slotGrid, type Day } from '../lib/booking'
 import { useBooking } from '../lib/BookingContext'
 import { useModal } from '../lib/scroll'
-import { DEMO_MODE, INTERVALS, login, OFF_REASONS, resetAvailability, updateAvailability, type Availability, type ShopMode } from '../services/availability'
-import { Block, HoursTab, pill, ServicesTab, SpecialTab, Switch, type OnDirty } from './AdminTabs'
+import { DEMO_MODE, INTERVALS, login, mastersOf, OFF_REASONS, resetAvailability, updateAvailability, type Availability, type ShopMode } from '../services/availability'
+import { Block, HoursTab, MastersTab, pill, ServicesTab, SpecialTab, Switch, type OnDirty } from './AdminTabs'
 import { Button, expo } from './ui'
 
 const HASH = '#yonetim'
 const modes: [ShopMode, string][] = [['normal', 'Normal Saatler'], ['break', 'Şu an Molada'], ['closed', 'Bugün Kapalı']]
-const sections = ['Bugün', 'Özel Gün', 'Saatler', 'Hizmetler'] as const
+const sections = ['Bugün', 'Özel Gün', 'Saatler', 'Hizmetler', 'Ustalar'] as const
 
 export function Admin() {
   const [open, setOpen] = useState(() => location.hash === HASH)
@@ -89,13 +88,13 @@ function Panel({ onDirty }: { onDirty: OnDirty }) {
   const [tab, setTab] = useState<(typeof sections)[number]>('Bugün')
   const [version, setVersion] = useState(0) // sıfırlayınca açık taslaklar da gider
   const reset = async () => {
-    if (!window.confirm('Saatler, özel günler, hizmetler ve müsaitlik başlangıç hâline dönsün mü?')) return
+    if (!window.confirm('Saatler, özel günler, hizmetler, ustalar ve müsaitlik başlangıç hâline dönsün mü?')) return
     await resetAvailability()
     setVersion((v) => v + 1)
   }
   return (
     <div className="mx-auto max-w-5xl px-4 py-4 sm:px-5">
-      <div role="group" aria-label="Panel bölümleri" className="mb-3 grid grid-cols-4 gap-1.5 sm:gap-2">
+      <div role="group" aria-label="Panel bölümleri" className="mb-3 grid grid-cols-3 gap-1.5 sm:grid-cols-5 sm:gap-2">
         {sections.map((t) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)} className={`${pill(tab === t)} px-1! text-sm!`}>{t}</button>)}
       </div>
       {/* Sekme değişince taslaklar kaybolmasın diye hepsi bağlı kalır */}
@@ -104,6 +103,7 @@ function Panel({ onDirty }: { onDirty: OnDirty }) {
         <div hidden={tab !== 'Özel Gün'}><SpecialTab /></div>
         <div hidden={tab !== 'Saatler'}><HoursTab onDirty={onDirty} /></div>
         <div hidden={tab !== 'Hizmetler'}><ServicesTab onDirty={onDirty} /></div>
+        <div hidden={tab !== 'Ustalar'}><MastersTab onDirty={onDirty} /></div>
       </div>
       {DEMO_MODE && (
         <div className="flex flex-wrap items-center justify-between gap-3 py-4">
@@ -153,7 +153,7 @@ function TodayTab() {
 
         <Block title="Usta müsaitliği">
           <ul className="divide-y divide-line">
-            {brand.masters.map((m) => {
+            {mastersOf(a).map((m) => {
               const reason: string | undefined = a.mastersOff[m.id]
               const on = reason === undefined
               return (

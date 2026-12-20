@@ -1,7 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { brand } from '../data/brand'
-import { offerOf, servicesOf, useAvailability } from '../services/availability'
+import { mastersOf, offerOf, servicesOf, useAvailability } from '../services/availability'
 import { ANY_MASTER, openDays, scheduleOf, shopMode, shopNow, slotsFor, totals, type Day } from './booking'
 
 function useBookingState() {
@@ -31,8 +30,9 @@ function useBookingState() {
   const catalog = servicesOf(availability).filter((s) => s.active !== false)
   const mode = shopMode(availability, now)
   const offReason = (id: string): string | undefined => availability.mastersOff[id]
-  const freeMasters = brand.masters.filter((m) => offReason(m.id) === undefined)
-  const masterOk = master === ANY_MASTER ? freeMasters.length > 0 : offReason(master) === undefined
+  const masters = mastersOf(availability)
+  const freeMasters = masters.filter((m) => offReason(m.id) === undefined)
+  const masterOk = master === ANY_MASTER ? freeMasters.length > 0 : freeMasters.some((m) => m.id === master)
 
   // Panelden silinen veya pasif yapılan hizmet seçimden de düşer
   const services = catalog.filter((s) => picked.includes(s.id))
@@ -46,7 +46,7 @@ function useBookingState() {
   const notify = (text: string) => setToast({ id: Date.now(), text })
 
   return {
-    availability, catalog, offer: offerOf(availability), hours, mode, offReason, freeMasters, masterOk,
+    availability, catalog, offer: offerOf(availability), hours, mode, offReason, masters, freeMasters, masterOk,
     ids, services, total, master, setMaster, days, day, setDayKey, slots, slot, setSlot, name, setName, step, setStep, now, toast, drawer,
     toggle: (id: string) => setIds((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id])),
     /** Uyarıdaki tek dokunuş: tekrarı çıkarır, gerekirse paketi ekler. */

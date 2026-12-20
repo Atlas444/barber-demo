@@ -1,6 +1,6 @@
 /**
  * TEK AYAR DOSYASI: başka bir esnafa uyarlamak için yalnızca burayı değiştir.
- * Saatler, hizmetler ve paket önerisi burada yalnızca başlangıç verisidir; panelden değişenler src/services/availability.ts'ten okunur.
+ * Saatler, hizmetler, ustalar ve paket önerisi burada yalnızca başlangıç verisidir; panelden değişenler src/services/availability.ts'ten okunur.
  */
 
 export type Category = 'sac' | 'sakal' | 'bakim' | 'vip'
@@ -34,6 +34,8 @@ export interface Overlap { service: string; covers: string[]; text: string }
 export interface Master {
   id: string
   name: string
+  /** Boşsa addan üretilir */
+  initials?: string
   role: string
   years: number
   focus: string[]

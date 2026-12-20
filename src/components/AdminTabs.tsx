@@ -1,9 +1,9 @@
 import { ChevronDown, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useId, useState, type ComponentProps, type ReactNode } from 'react'
-import { brand, type Category, type Service, type Span } from '../data/brand'
-import { addDays, dayName, formatTL, hoursOn, offerText, packOffer, shortDate } from '../lib/booking'
+import { brand, type Category, type Master, type Service, type Span } from '../data/brand'
+import { addDays, dayName, formatTL, hoursOn, initialsOf, offerText, packOffer, shortDate } from '../lib/booking'
 import { useBooking } from '../lib/BookingContext'
-import { offerOf, parseAmount, serviceError, servicesOf, spanError, updateAvailability, weekOf, type Availability } from '../services/availability'
+import { masterError, mastersOf, offerOf, parseAmount, serviceError, servicesOf, spanError, updateAvailability, weekOf, type Availability } from '../services/availability'
 import { tabs as categories } from './Services'
 import { Button } from './ui'
 
@@ -302,6 +302,87 @@ export function ServicesTab({ onDirty }: { onDirty: OnDirty }) {
         ) : <p className="text-sm text-mute">{[...from, to].every((x) => list.some((s) => s.id === x)) ? 'Öneri kapalı: paket ve içindeki iki hizmet aktif olunca yeniden görünür.' : 'Öneri kapalı: paket veya içindeki hizmetlerden biri silinmiş.'}</p>}
       </div>
       <SaveBar note={note} dirty={dirty} onSave={() => void submit()} onCancel={cancel} />
+    </Block>
+  )
+}
+
+// ---- Ustalar ----
+/** `off` yalnızca yeni eklenen ustada kullanılır; kayıtlı ustanın müsaitliği Bugün sekmesinden değişir. */
+type MasterDraft = Omit<Master, 'initials' | 'years' | 'focus'> & { initials: string; years: string; focus: string; isNew?: boolean; off?: boolean }
+
+export function MastersTab({ onDirty }: { onDirty: OnDirty }) {
+  const { availability: a } = useBooking()
+  const [list, setDraft, dirty] = useDraft<MasterDraft[]>('ustalar', mastersOf(a).map((m) => ({ ...m, initials: m.initials ?? '', years: String(m.years), focus: m.focus.join(', ') })), onDirty)
+  const [note, setNote] = useState<Note>(null)
+  const id = useId()
+  const change = (next: MasterDraft[]) => { setNote(null); setDraft(next) }
+  const set = (mid: string, patch: Partial<MasterDraft>) => change(list.map((m) => (m.id === mid ? { ...m, ...patch } : m)))
+  const yearsOf = (m: MasterDraft) => (m.years.trim() ? parseAmount(m.years) : 0)
+  const errorOf = (m: MasterDraft) => masterError({ name: m.name, years: yearsOf(m) })
+
+  const remove = (m: MasterDraft) => {
+    if (!m.isNew && !window.confirm(`${m.name.trim() || 'Bu usta'} listeden çıkarılsın mı? Kaydet’e basınca siteden kalkar.`)) return
+    change(list.filter((x) => x.id !== m.id))
+  }
+  const submit = async () => {
+    const bad = list.find(errorOf)
+    if (bad) {
+      document.getElementById(`${id}${bad.id}`)?.scrollIntoView({ block: 'center' })
+      return setNote({ ok: false, text: `${bad.name.trim() || 'Adsız usta'}: ${errorOf(bad)}` })
+    }
+    if (!list.length) return setNote({ ok: false, text: 'En az bir usta kalmalı, yoksa randevu alınamaz.' })
+    const masters = list.map(({ isNew: _, off: __, ...m }): Master => ({
+      ...m, name: m.name.trim(), role: m.role.trim(), note: m.note.trim(), years: yearsOf(m)!,
+      initials: m.initials.trim().toLocaleUpperCase('tr') || undefined, focus: m.focus.split(',').map((f) => f.trim()).filter(Boolean),
+    }))
+    const result = await save((v) => ({
+      masters,
+      mastersOff: {
+        ...Object.fromEntries(Object.entries(v.mastersOff).filter(([k]) => masters.some((m) => m.id === k))),
+        ...Object.fromEntries(list.filter((m) => m.off).map((m) => [m.id, ''])),
+      },
+    }), 'Kaydedildi, site güncellendi.')
+    setDraft(null)
+    setNote(result)
+  }
+
+  return (
+    <Block title="Ustalar">
+      <p className="mb-3 text-sm text-mute">Kayıtlı ustaların müsaitliğini Bugün sekmesinden değiştir.</p>
+      <ul className="grid gap-3 lg:grid-cols-2 lg:items-start">
+        {list.map((m) => {
+          const label = m.name.trim() || 'Yeni usta'
+          return (
+            <li key={m.id} className="grid gap-2.5 border border-line bg-bone/[.02] p-3">
+              <div className="flex items-center justify-between gap-2">
+                {m.isNew ? (
+                  <Switch on={!m.off} aria-label={`${label} müsait`} onClick={() => set(m.id, { off: !m.off })} className="min-h-11 flex-row-reverse gap-2.5!">
+                    <span className={`text-sm ${m.off ? 'text-[#e79a8b]' : 'text-[#a5cf9f]'}`}>{m.off ? 'Müsait değil' : 'Müsait'}</span>
+                  </Switch>
+                ) : <span className="grid h-8 min-w-10 place-items-center border border-gold/50 px-2 font-display text-xs text-gold" aria-hidden>{initialsOf(m)}</span>}
+                <button type="button" aria-label={`${label} adlı ustayı sil`} onClick={() => remove(m)} className="inline-flex min-h-11 items-center gap-1.5 px-2 text-sm text-mute hover:text-[#e79a8b]"><Trash2 size={16} strokeWidth={1.75} /> Sil</button>
+              </div>
+              <div className="grid grid-cols-[1fr_96px] gap-2">
+                <Field label="Ad soyad"><input id={`${id}${m.id}`} autoFocus={!m.name} maxLength={40} value={m.name} aria-invalid={note?.ok === false && !m.name.trim()} onChange={(e) => set(m.id, { name: e.target.value })} className={box} /></Field>
+                <Field label="Kısaltma"><input maxLength={3} value={m.initials} placeholder={initialsOf({ name: m.name })} onChange={(e) => set(m.id, { initials: e.target.value })} className={`${box} text-center uppercase placeholder:text-mute/60`} /></Field>
+              </div>
+              <details className="group/more">
+                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm text-mute hover:text-gold [&::-webkit-details-marker]:hidden">Kart bilgileri <ChevronDown size={15} strokeWidth={1.75} className="transition-transform group-open/more:rotate-180" /></summary>
+                <div className="grid gap-2.5 pt-1">
+                  <div className="grid grid-cols-[1fr_96px] gap-2">
+                    <Field label="Unvan"><input maxLength={40} value={m.role} onChange={(e) => set(m.id, { role: e.target.value })} className={box} /></Field>
+                    <Field label="Deneyim (yıl)"><input inputMode="numeric" maxLength={2} value={m.years} aria-invalid={yearsOf(m) === null} onChange={(e) => set(m.id, { years: e.target.value })} className={`${box} font-mono`} /></Field>
+                  </div>
+                  <Field label="Uzmanlıklar (virgülle ayır)"><input maxLength={120} value={m.focus} onChange={(e) => set(m.id, { focus: e.target.value })} className={box} /></Field>
+                  <Field label="Kısa not"><textarea rows={3} maxLength={200} value={m.note} onChange={(e) => set(m.id, { note: e.target.value })} className={`${box} h-auto! py-2`} /></Field>
+                </div>
+              </details>
+            </li>
+          )
+        })}
+      </ul>
+      <Button kind="line" className="mt-3 w-full" onClick={() => change([...list, { id: `u-${Date.now().toString(36)}`, name: '', initials: '', role: '', years: '', focus: '', note: '', days: '', isNew: true }])}><Plus size={17} strokeWidth={1.75} /> Yeni usta ekle</Button>
+      <SaveBar note={note} dirty={dirty} onSave={() => void submit()} onCancel={() => { setDraft(null); setNote(null) }} />
     </Block>
   )
 }

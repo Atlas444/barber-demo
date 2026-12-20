@@ -1,7 +1,9 @@
-import { brand, type Hours, type Service, type Span, type Style } from '../data/brand.ts'
+import { brand, type Hours, type Master, type Service, type Span, type Style } from '../data/brand.ts'
 import { weekOf, type Availability, type ShopMode } from '../services/availability.ts'
 
 export const ANY_MASTER = 'any'
+export const initialsOf = (m: Pick<Master, 'name' | 'initials'>) =>
+  m.initials || m.name.trim().split(/\s+/).slice(0, 3).map((w) => w.charAt(0)).join('').toLocaleUpperCase('tr')
 const DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi']
 const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara']
 

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { parse } from '../services/availability.ts'
 import { brand } from '../data/brand.ts'
-import { badgeText, bookingHints, bookingMessage, hoursRows, scheduleOf, isClosed, openDays, openStatus, recommend, shopMode, shopNow, slotGrid, slotsFor, totals, waLink } from './booking.ts'
+import { badgeText, bookingHints, bookingMessage, hoursRows, initialsOf, scheduleOf, isClosed, openDays, openStatus, recommend, shopMode, shopNow, slotGrid, slotsFor, totals, waLink } from './booking.ts'
 
 // 2026-12-19 Cumartesi, 2026-12-20 Pazar (İstanbul = UTC+3)
 const standard = scheduleOf(parse(null))
@@ -104,4 +104,9 @@ test('paket avantajı güncel fiyattan hesaplanır, fark kalmayınca susar', () 
   assert.equal(bookingHints(['imza-sac', 'sakal'], list(700)).length, 0)
   assert.equal(bookingHints(['imza-sac', 'sakal'], list(600).filter((s) => s.id !== 'signature')).length, 0)
   assert.match(bookingHints(['imza-sac', 'yikama'])[0].text, /^İmza Saç Kesimi içinde/)
+})
+
+test('kısaltma addan Türkçe büyük harfle üretilir, girilen öncelikli', () => {
+  assert.equal(initialsOf({ name: ' işık  öz ' }), 'İÖ')
+  assert.equal(initialsOf({ name: 'Kerem Kaya', initials: 'KR' }), 'KR')
 })

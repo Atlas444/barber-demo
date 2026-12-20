@@ -6,7 +6,7 @@
  * Yayında veri netlify/functions/state.ts üzerinden Supabase'de, geliştirmede localStorage'da durur.
  */
 import { useSyncExternalStore } from 'react'
-import { brand, type Category, type Hours, type Service, type Span } from '../data/brand.ts'
+import { brand, type Category, type Hours, type Master, type Service, type Span } from '../data/brand.ts'
 
 export type ShopMode = 'normal' | 'break' | 'closed'
 export const INTERVALS = [30, 45, 60] as const
@@ -23,6 +23,8 @@ export interface Availability {
   special: Record<string, Span | null>
   /** null: brand.services */
   services: Service[] | null
+  /** null: brand.masters */
+  masters: Master[] | null
   /** Paket önerisi metni. null: brand.upgrade.text */
   offer: string | null
   interval: number
@@ -32,6 +34,7 @@ export interface Availability {
 
 export const weekOf = (a: Availability): Hours => a.week ?? brand.hours
 export const servicesOf = (a: Availability): Service[] => a.services ?? brand.services
+export const mastersOf = (a: Availability): Master[] => a.masters ?? brand.masters
 export const offerOf = (a: Availability) => a.offer ?? brand.upgrade.text
 
 // ---- Doğrulama: panel kaydederken ve kayıt okunurken aynı kurallar ----
@@ -52,6 +55,12 @@ export function serviceError(s: { name: string; minutes: number | null; price: n
   return null
 }
 
+export function masterError(m: { name: string; years: number | null }) {
+  if (!m.name.trim()) return 'Usta adı boş olamaz.'
+  if (m.years === null || !Number.isInteger(m.years) || m.years < 0 || m.years > 80) return 'Deneyim yılı 0 ile 80 arasında olmalı.'
+  return null
+}
+
 const entries = (v: unknown): [string, any][] => (v && typeof v === 'object' ? Object.entries(v) : [])
 const texts = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
 const text = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -65,6 +74,17 @@ function toServices(v: unknown): Service[] | null {
       id: s.id, name: s.name, description: text(s.description), minutes: s.minutes, price: s.price,
       categories: texts(s.categories) as Category[], icon: s.icon, features: texts(s.features), details: text(s.details),
       ...(text(s.badge) && { badge: s.badge }), ...(s.featured === true && { featured: true }), ...(s.active === false && { active: false }),
+    }))
+  return list.length ? list : null
+}
+
+function toMasters(v: unknown): Master[] | null {
+  if (!Array.isArray(v)) return null
+  const list = v
+    .filter((m) => m && typeof m.id === 'string' && typeof m.name === 'string' && !masterError(m))
+    .map((m): Master => ({
+      id: m.id, name: m.name, role: text(m.role), years: m.years, focus: texts(m.focus), note: text(m.note), days: text(m.days),
+      ...(text(m.initials) && { initials: m.initials }),
     }))
   return list.length ? list : null
 }
@@ -84,6 +104,7 @@ export function parse(raw: string | null): Availability {
     week: weekOk ? v.week.map(toSpan) : null,
     special: Object.fromEntries(entries(v?.special).filter(([k, s]) => isDateKey(k) && (s === null || toSpan(s))).map(([k, s]) => [k, toSpan(s)])),
     services: toServices(v?.services),
+    masters: toMasters(v?.masters),
     offer: text(v?.offer).trim() ? v.offer : null,
     interval: INTERVALS.includes(v?.interval) ? v.interval : 30,
     closedSlots: Object.fromEntries(entries(v?.closedSlots).map(([k, s]) => [k, texts(s).filter(isClock)])),

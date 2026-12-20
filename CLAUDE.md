@@ -11,10 +11,10 @@ Yığın: Vite 8, React 19, TypeScript 7, Tailwind v4 (`src/index.css` içinde `
 - `npm run preview`: `dist` önizleme
 
 ## Dosya haritası
-- `src/data/brand.ts`: **tek ayar dosyası**. Marka, SEO, adres, telefon, saatler, hizmetler, çakışma kuralları (`overlaps`, `upgrade`), ustalar, stiller, Stil Bulucu, mekân, yorumlar, istatistikler. Saatler, hizmetler ve `upgrade.text` yalnızca **başlangıç verisidir**
-- `src/services/availability.ts`: **merkezi veri katmanı**. Dükkân/usta durumu, haftalık saatler, özel günler, hizmetler, paket önerisi; doğrulama kuralları, `DEMO_MODE`, `Backend` arayüzü. Bileşenler `brand.services`/`brand.hours` okumaz: `useBooking()` içindeki `catalog` (aktif hizmetler) ve `hours` kullanılır
+- `src/data/brand.ts`: **tek ayar dosyası**. Marka, SEO, adres, telefon, saatler, hizmetler, çakışma kuralları (`overlaps`, `upgrade`), ustalar, stiller, Stil Bulucu, mekân, yorumlar, istatistikler. Saatler, hizmetler, ustalar ve `upgrade.text` yalnızca **başlangıç verisidir**
+- `src/services/availability.ts`: **merkezi veri katmanı**. Dükkân/usta durumu, haftalık saatler, özel günler, hizmetler, ustalar, paket önerisi; doğrulama kuralları, `DEMO_MODE`, `Backend` arayüzü. Bileşenler `brand.services`/`brand.hours` ya da `brand.masters` okumaz: `useBooking()` içindeki `catalog` (aktif hizmetler), `hours` ve `masters` kullanılır
 - `netlify/functions/state.ts` + `netlify.toml`: Supabase'e giden tek uç, testi `src/services/state.test.ts`
-- `src/components/Admin.tsx` (panel kabuğu + Bugün), `AdminTabs.tsx` (Özel Gün, Saatler, Hizmetler)
+- `src/components/Admin.tsx` (panel kabuğu + Bugün), `AdminTabs.tsx` (Özel Gün, Saatler, Hizmetler, Ustalar)
 - `src/lib/booking.ts`: saat, slot, toplam, `bookingHints`, WhatsApp metni (saf mantık, testli)
 - `src/lib/BookingContext.tsx`: seçim durumu. `src/lib/scroll.ts`: Lenis/ScrollTrigger, `useModal`
 - `src/components/ui.tsx`: ortak parçalar (`Button`, `Head`, `RouteLink`, `Lines`, `Count`); yenisini yazmadan önce bak
@@ -50,6 +50,7 @@ Yığın: Vite 8, React 19, TypeScript 7, Tailwind v4 (`src/index.css` içinde `
 - **Bugün**: dükkân durumu, usta müsaitliği, randevu aralığı, kapalı slotlar
 - **Özel Gün**: "Yarın Kapalı", tarihe özel kapalı/saat (haftalık düzeni ezer)
 - **Saatler**: Pzt–Paz açık/kapalı ve saat
+- **Ustalar**: ekle, adını/kısaltmasını/kart bilgisini düzenle, onayla sil (en az bir usta kalır). Liste kaydedilmediyse `brand.masters` kullanılır
 - **Hizmetler**: ekle, düzenle, sil, pasif yap; paket önerisi metni ve avantaj. Avantaj ayrı saklanmaz, paket fiyatını değiştirir. Öneri hizmet id'lerine bağlıdır (`brand.upgrade`): parçası silinirse kapanır, geçici durdurma için pasif yap.
 
 **Yayında:** veri Supabase `barber_state` tablosunda (`id = 'default'`, `payload` jsonb). Site `/.netlify/functions/state` adresinden okur (açılışta, sekmeye dönünce ve dakikada bir), panel oraya yazar. PIN'i sunucu doğrular. Netlify ortam değişkenleri: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PIN`. Bunlar koda, `VITE_` değişkenine ya da bu dosyaya **yazılmaz**. Kayıt tüm veriyi yazar (son yazan kazanır). 502 gelirse sebep Netlify fonksiyon günlüğündedir. Yeni tabloda izin gerekir: `grant select, insert, update on public.barber_state to service_role;` ve `alter table public.barber_state enable row level security;`

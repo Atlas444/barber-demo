@@ -2,8 +2,7 @@ import { AnimatePresence, LayoutGroup, motion, useInView } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Copy, Info, MessageCircle, X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { brand } from '../data/brand'
-import { ANY_MASTER, bookingHints, bookingMessage, formatTL, hoursRows, waLink } from '../lib/booking'
+import { ANY_MASTER, bookingHints, bookingMessage, formatTL, hoursRows, initialsOf, waLink } from '../lib/booking'
 import { useBooking } from '../lib/BookingContext'
 import { useModal } from '../lib/scroll'
 import { ServiceRow } from './ServiceRow'
@@ -42,7 +41,7 @@ function BookingFlow() {
   const noMaster = b.freeMasters.length === 0
   const masterIssue = noMaster ? 'Şu an müsait usta yok. Lütfen daha sonra tekrar dene.' : 'Seçtiğin usta şu an müsait değil, başka bir usta seç.'
   const freeNames = b.freeMasters.map((m) => m.name)
-  const allFree = freeNames.length === brand.masters.length
+  const allFree = freeNames.length === b.masters.length
 
   const goto = (n: number) => {
     setError('')
@@ -64,7 +63,7 @@ function BookingFlow() {
     }
     setError('')
     const master =
-      brand.masters.find((m) => m.id === b.master)?.name ?? (allFree ? 'Fark etmez' : `Fark etmez (müsait: ${freeNames.join(', ')})`)
+      b.masters.find((m) => m.id === b.master)?.name ?? (allFree ? 'Fark etmez' : `Fark etmez (müsait: ${freeNames.join(', ')})`)
     return bookingMessage({ services: b.services, master, day: b.day!, slot: b.slot!, name: b.name })
   }
   const confirm = () => {
@@ -103,15 +102,15 @@ function BookingFlow() {
                 <>
                   {!b.masterOk && <p role="alert" className="mb-3 border border-[#c9705f]/40 bg-[#c9705f]/10 px-4 py-3 text-sm text-[#e79a8b]">{masterIssue}</p>}
                   <ul className="grid gap-2">
-                    {[{ id: ANY_MASTER, name: 'Fark etmez', role: allFree || noMaster ? 'O saatte uygun olan usta' : `Müsait: ${freeNames.join(', ')}` }, ...brand.masters].map((m) => {
+                    {[{ id: ANY_MASTER, name: 'Fark etmez', initials: '—', role: allFree || noMaster ? 'O saatte uygun olan usta' : `Müsait: ${freeNames.join(', ')}` }, ...b.masters].map((m) => {
                       const reason = b.offReason(m.id)
                       const off = m.id === ANY_MASTER ? noMaster : reason !== undefined
                       const on = b.master === m.id && !off
                       return (
                         <li key={m.id}>
                           <button type="button" aria-pressed={on} disabled={off} onClick={() => { b.setMaster(m.id); setError('') }} className={option(on)}>
-                            <span aria-hidden className={`grid size-10 shrink-0 place-items-center border font-display text-base transition-colors ${on ? 'border-gold bg-gold text-ink' : 'border-bone/20 text-gold'}`}>
-                              {m.id === ANY_MASTER ? '—' : m.name[0]}
+                            <span aria-hidden className={`grid size-10 shrink-0 place-items-center border font-display text-sm transition-colors ${on ? 'border-gold bg-gold text-ink' : 'border-bone/20 text-gold'}`}>
+                              {initialsOf(m)}
                             </span>
                             <span>
                               <span className="block font-medium">{m.name}</span>
