@@ -40,7 +40,9 @@ test('PIN olmadan veya yanlış PIN ile giriş ve yazma yok', async () => {
   assert.equal((await call('POST', 'dogru-pin')).status, 200)
 })
 
-test('Supabase hatasının sebebi görünür, anahtar görünmez', async () => {
+test('Supabase hatasının sebebi yalnızca günlüğe yazılır, anahtar hiçbir yere', async (t) => {
+  const log = t.mock.method(console, 'error', () => {})
+  const logged = (i: number) => log.mock.calls[i].arguments.join(' ')
   const key = `eyJhbGciOiJIUzI1NiJ9.${btoa(JSON.stringify({ role: 'anon', ref: 'db' }))}.imza`
   process.env.SUPABASE_SERVICE_ROLE_KEY = ` ${key}\n`
   let sent: Record<string, string> = {}
@@ -49,11 +51,11 @@ test('Supabase hatasının sebebi görünür, anahtar görünmez', async () => {
     return Response.json({ code: '42501', message: 'permission denied for table barber_state' }, { status: 403 })
   }) as typeof fetch
   const body = await (await call('GET')).json()
-  assert.equal(body.detail, 'HTTP 403 | 42501 | permission denied for table barber_state')
-  assert.equal(body.key, 'jwt, role=anon, proje aynı')
+  assert.deepEqual(body, { error: 'Veritabanına ulaşılamadı.' })
+  assert.equal(logged(0), 'Supabase: HTTP 403 | 42501 | permission denied for table barber_state | anahtar: jwt, role=anon, proje aynı')
   assert.equal(sent.authorization, `Bearer ${key}`)
   globalThis.fetch = (async () => { throw new TypeError(`Bearer ${key} is an invalid header value`) }) as typeof fetch
-  assert.doesNotMatch(await (await call('GET')).text(), /eyJ/)
+  assert.doesNotMatch((await (await call('GET')).text()) + logged(1), /eyJ/)
 })
 
 test('bozuk veri, eksik ayar ve veritabanı hatası sızdırmadan reddedilir', async () => {

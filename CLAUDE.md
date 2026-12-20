@@ -52,7 +52,7 @@ Yığın: Vite 8, React 19, TypeScript 7, Tailwind v4 (`src/index.css` içinde `
 - **Saatler**: Pzt–Paz açık/kapalı ve saat
 - **Hizmetler**: ekle, düzenle, sil, pasif yap; paket önerisi metni ve avantaj. Avantaj ayrı saklanmaz, paket fiyatını değiştirir. Öneri hizmet id'lerine bağlıdır (`brand.upgrade`): parçası silinirse kapanır, geçici durdurma için pasif yap.
 
-**Yayında:** veri Supabase `barber_state` tablosunda (`id = 'default'`, `payload` jsonb). Site `/.netlify/functions/state` adresinden okur (açılışta, sekmeye dönünce ve dakikada bir), panel oraya yazar. PIN'i sunucu doğrular. Netlify ortam değişkenleri: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PIN`. Bunlar koda, `VITE_` değişkenine ya da bu dosyaya **yazılmaz**. Kayıt tüm veriyi yazar (son yazan kazanır).
+**Yayında:** veri Supabase `barber_state` tablosunda (`id = 'default'`, `payload` jsonb). Site `/.netlify/functions/state` adresinden okur (açılışta, sekmeye dönünce ve dakikada bir), panel oraya yazar. PIN'i sunucu doğrular. Netlify ortam değişkenleri: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PIN`. Bunlar koda, `VITE_` değişkenine ya da bu dosyaya **yazılmaz**. Kayıt tüm veriyi yazar (son yazan kazanır). 502 gelirse sebep Netlify fonksiyon günlüğündedir. Yeni tabloda izin gerekir: `grant select, insert, update on public.barber_state to service_role;` ve `alter table public.barber_state enable row level security;`
 
 **Demo modu:** (`DEMO_MODE`) yalnızca `npm run dev`. Veri o tarayıcının `localStorage`'ında, PIN `1234`. "Varsayılana sıfırla" yalnızca burada görünür. `npm run preview` fonksiyonu çalıştırmaz: site varsayılanları gösterir, panel açılmaz.
 

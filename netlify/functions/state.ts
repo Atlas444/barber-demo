@@ -84,8 +84,8 @@ export default async (req: Request) => {
   } catch (error) {
     // Beklenmeyen hatanın metni başlıktaki anahtarı içerebilir: yalnızca türü yazılır
     const detail = error instanceof SupabaseError ? error.message : `Bağlantı hatası: ${(error as Error).name}`
+    // Ayrıntı yalnızca Netlify günlüğünde
     console.error('Supabase:', detail, '| anahtar:', keyKind())
-    // shortcut: teşhis için ayrıntı herkese görünür, bağlantı çalışınca detail ve key kaldırılacak
-    return json(502, { error: 'Veritabanına ulaşılamadı.', detail, key: keyKind() })
+    return json(502, { error: 'Veritabanına ulaşılamadı.' })
   }
 }
