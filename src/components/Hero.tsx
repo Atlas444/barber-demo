@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react'
 import { useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { brand } from '../data/brand'
 import { useBooking } from '../lib/BookingContext'
-import { hoursOn, hoursRows, initialsOf, openStatus, slotsFor } from '../lib/booking'
+import { hoursOn, hoursRows, initialsOf, slotsFor } from '../lib/booking'
 import { gsap, matches, MOTION_OK } from '../lib/scroll'
 import { Ambient } from './Ambient'
 import { Button, expo, Lines, Magnetic, RouteLink } from './ui'
@@ -20,13 +20,14 @@ function Dot({ tone }: { tone: string }) {
 }
 
 function MasterBadges({ className }: { className: string }) {
-  const { masters, offReason } = useBooking()
+  const { masters, offReason, status } = useBooking()
+  const open = status.tone === 'open'
   return (
     <ul className="flex flex-wrap justify-end gap-1.5">
       {masters.map((m) => {
         const off = offReason(m.id) !== undefined
         return (
-          <li key={m.id} title={`${m.name}: ${off ? 'şu an müsait değil' : 'müsait'}`} className={`grid place-items-center border font-display ${className} ${off ? 'border-line text-mute/60' : 'border-gold/50 text-gold'}`}>
+          <li key={m.id} title={`${m.name}: ${!open ? status.label.toLocaleLowerCase('tr') : off ? 'şu an müsait değil' : 'müsait'}`} className={`grid place-items-center border font-display ${className} ${off || !open ? 'border-line text-mute/60' : 'border-gold/50 text-gold'}`}>
             {initialsOf(m)}
           </li>
         )
@@ -35,10 +36,16 @@ function MasterBadges({ className }: { className: string }) {
   )
 }
 
+/** Dükkân kapalı veya moladayken "müsait" sayısı yanıltır, yerine kısa not yazar. */
+function MasterCount() {
+  const { masters, freeMasters, status } = useBooking()
+  if (status.tone !== 'open') return <span className="text-mute">Ustalar dinleniyor</span>
+  return <><span className="font-mono text-gold">{freeMasters.length}/{masters.length}</span> usta müsait</>
+}
+
 /** Yönetim panelindeki değişiklikler bu karta anında yansır. */
 function LiveCard() {
-  const { now, hours, mode, days, availability, masters, freeMasters } = useBooking()
-  const status = openStatus(now, hours, mode)
+  const { now, hours, mode, status, days, availability, freeMasters } = useBooking()
   const today = mode === 'closed' ? null : hoursOn(hours, now.dateKey)
   const next = days
     .map((d) => ({ d, slot: slotsFor(d, 30, now, hours, availability.interval, availability.closedSlots[d.key]).find((s) => s.free) }))
@@ -53,7 +60,7 @@ function LiveCard() {
       <p role="status" className="mt-3 flex items-center gap-3 font-display text-2xl"><Dot tone={status.tone} />{status.label}</p>
       <p className="mt-1 text-sm text-mute">{status.detail}</p>
       <div className="mt-5 flex items-center justify-between gap-4 border-t border-line pt-4">
-        <p className="shrink-0 font-medium"><span className="font-mono text-gold">{freeMasters.length}/{masters.length}</span> usta müsait</p>
+        <p className="shrink-0 font-medium"><MasterCount /></p>
         <MasterBadges className="size-9 text-xs" />
       </div>
       <dl className="mt-4 border-t border-line text-sm">
@@ -69,9 +76,8 @@ function LiveCard() {
 }
 
 export function Hero({ ready }: { ready: boolean }) {
-  const { now, hours, mode, masters, freeMasters } = useBooking()
+  const { hours, status } = useBooking()
   const root = useRef<HTMLElement>(null)
-  const status = openStatus(now, hours, mode)
   const rows = hoursRows(hours)
   const openHours = rows.find((r) => r.time !== 'Kapalı') ?? rows[0]
 
@@ -132,7 +138,7 @@ export function Hero({ ready }: { ready: boolean }) {
                 </div>
                 <div className="flex max-w-[60%] shrink-0 flex-col items-end gap-1.5">
                   <MasterBadges className="h-6 w-8 text-[10px]" />
-                  <p className="text-[13px] leading-tight"><span className="font-mono text-gold">{freeMasters.length}/{masters.length}</span> usta müsait</p>
+                  <p className="text-[13px] leading-tight"><MasterCount /></p>
                 </div>
               </div>
               <RouteLink className="mt-2 min-h-11 text-[15px] max-sm:text-sm md:mt-6">

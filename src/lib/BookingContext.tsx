@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { mastersOf, offerOf, servicesOf, useAvailability } from '../services/availability'
-import { ANY_MASTER, openDays, scheduleOf, shopMode, shopNow, slotsFor, totals, type Day } from './booking'
+import { ANY_MASTER, openDays, openStatus, scheduleOf, shopMode, shopNow, slotsFor, totals, type Day } from './booking'
 
 function useBookingState() {
   const [picked, setIds] = useState<string[]>([])
@@ -29,6 +29,7 @@ function useBookingState() {
   const hours = scheduleOf(availability)
   const catalog = servicesOf(availability).filter((s) => s.active !== false)
   const mode = shopMode(availability, now)
+  const status = openStatus(now, hours, mode)
   const offReason = (id: string): string | undefined => availability.mastersOff[id]
   const masters = mastersOf(availability)
   const freeMasters = masters.filter((m) => offReason(m.id) === undefined)
@@ -46,7 +47,7 @@ function useBookingState() {
   const notify = (text: string) => setToast({ id: Date.now(), text })
 
   return {
-    availability, catalog, offer: offerOf(availability), hours, mode, offReason, masters, freeMasters, masterOk,
+    availability, catalog, offer: offerOf(availability), hours, mode, status, offReason, masters, freeMasters, masterOk,
     ids, services, total, master, setMaster, days, day, setDayKey, slots, slot, setSlot, name, setName, step, setStep, now, toast, drawer,
     toggle: (id: string) => setIds((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id])),
     /** Uyarıdaki tek dokunuş: tekrarı çıkarır, gerekirse paketi ekler. */
