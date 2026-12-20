@@ -1,0 +1,163 @@
+/**
+ * Merkezi veri katmanı: panelden değişen her şey (dükkân durumu, usta müsaitliği, saatler, özel günler,
+ * hizmetler) yalnızca buradan okunur ve yazılır. src/data/brand.ts başlangıç verisidir: kayıtta `null`
+ * olan alan oradan gelir.
+ *
+ * Gerçek müşteride `remote` alanına Supabase/Firebase için bir Backend ver; sitenin geri kalanı değişmez.
+ */
+import { useSyncExternalStore } from 'react'
+import { brand, type Category, type Hours, type Service, type Span } from '../data/brand.ts'
+
+export type ShopMode = 'normal' | 'break' | 'closed'
+export const INTERVALS = [30, 45, 60] as const
+export const OFF_REASONS = ['Kısa mola', 'İzinli', 'Bugün dolu'] as const
+
+export interface Availability {
+  /** Mola ve "bugün kapalı" yalnızca seçildiği gün geçerlidir. */
+  shop: { mode: ShopMode; date: string }
+  /** Yalnızca müsait olmayan ustalar; değer kısa neden veya boş metin. */
+  mastersOff: Record<string, string>
+  /** Haftalık düzen, Pazar = 0. null: brand.hours */
+  week: Hours | null
+  /** Gün anahtarı → o güne özel saat; null değer: o gün kapalı */
+  special: Record<string, Span | null>
+  /** null: brand.services */
+  services: Service[] | null
+  /** Paket önerisi metni. null: brand.upgrade.text */
+  offer: string | null
+  interval: number
+  /** Gün anahtarı → kapatılmış saatler */
+  closedSlots: Record<string, string[]>
+}
+
+export const weekOf = (a: Availability): Hours => a.week ?? brand.hours
+export const servicesOf = (a: Availability): Service[] => a.services ?? brand.services
+export const offerOf = (a: Availability) => a.offer ?? brand.upgrade.text
+
+// ---- Doğrulama: panel kaydederken ve kayıt okunurken aynı kurallar ----
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/
+const isClock = (v: unknown): v is string => typeof v === 'string' && CLOCK.test(v)
+const isDateKey = (k: string) => /^\d{4}-\d\d-\d\d$/.test(k) && !Number.isNaN(Date.parse(k))
+
+export const spanError = (s: { open: string; close: string }) =>
+  !isClock(s.open) || !isClock(s.close) ? 'Açılış ve kapanış saatini gir.' : s.close <= s.open ? 'Kapanış saati açılıştan sonra olmalı.' : null
+
+/** "500" ve "1.850" kabul; eksi, boş, kuruş ve harf null döner. */
+export const parseAmount = (text: string) => (/^(\d{1,6}|\d{1,3}\.\d{3})$/.test(text.trim()) ? Number(text.trim().replace('.', '')) : null)
+
+export function serviceError(s: { name: string; minutes: number | null; price: number | null }) {
+  if (!s.name.trim()) return 'Hizmet adı boş olamaz.'
+  if (s.minutes === null || !Number.isInteger(s.minutes) || s.minutes < 5 || s.minutes > 600) return 'Süre 5 ile 600 dakika arasında olmalı.'
+  if (s.price === null || !Number.isInteger(s.price) || s.price < 0) return 'Fiyat boş veya eksi olamaz, tam sayı yaz (ör. 500).'
+  return null
+}
+
+const entries = (v: unknown): [string, any][] => (v && typeof v === 'object' ? Object.entries(v) : [])
+const texts = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+const text = (v: unknown) => (typeof v === 'string' ? v : '')
+const toSpan = (v: any): Span | null => (v && !spanError(v) ? { open: v.open, close: v.close } : null)
+
+function toServices(v: unknown): Service[] | null {
+  if (!Array.isArray(v)) return null
+  const list = v
+    .filter((s) => s && typeof s.id === 'string' && typeof s.name === 'string' && !serviceError(s))
+    .map((s): Service => ({
+      id: s.id, name: s.name, description: text(s.description), minutes: s.minutes, price: s.price,
+      categories: texts(s.categories) as Category[], icon: s.icon, features: texts(s.features), details: text(s.details),
+      ...(text(s.badge) && { badge: s.badge }), ...(s.featured === true && { featured: true }), ...(s.active === false && { active: false }),
+    }))
+  return list.length ? list : null
+}
+
+/** Saklanan veri elle bozulmuş olabilir: tanınmayan her alan varsayılana döner. */
+export function parse(raw: string | null): Availability {
+  let v: any = null
+  try {
+    v = JSON.parse(raw ?? 'null')
+  } catch {
+    /* bozuk kayıt: varsayılan */
+  }
+  const weekOk = Array.isArray(v?.week) && v.week.length === 7 && v.week.every((h: any) => h === null || toSpan(h))
+  return {
+    shop: ['break', 'closed'].includes(v?.shop?.mode) ? { mode: v.shop.mode, date: String(v.shop.date) } : { mode: 'normal', date: '' },
+    mastersOff: Object.fromEntries(entries(v?.mastersOff).filter(([, r]) => typeof r === 'string')),
+    week: weekOk ? v.week.map(toSpan) : null,
+    special: Object.fromEntries(entries(v?.special).filter(([k, s]) => isDateKey(k) && (s === null || toSpan(s))).map(([k, s]) => [k, toSpan(s)])),
+    services: toServices(v?.services),
+    offer: text(v?.offer).trim() ? v.offer : null,
+    interval: INTERVALS.includes(v?.interval) ? v.interval : 30,
+    closedSlots: Object.fromEntries(entries(v?.closedSlots).map(([k, s]) => [k, texts(s).filter(isClock)])),
+  }
+}
+
+// ---- Depolama ----
+export interface Backend {
+  /** Kaydı hemen (veya yüklenince) verir, her dış değişiklikte yeniden çağırır. */
+  watch(onData: (raw: string | null) => void): void
+  /** null: kaydı siler. Başarısızsa hata fırlatır. */
+  save(raw: string | null): void | Promise<void>
+}
+
+const KEY = 'atlas-availability'
+const local: Backend = {
+  watch(onData) {
+    const read = () => {
+      try {
+        onData(localStorage.getItem(KEY))
+      } catch {
+        /* depolama kapalı: varsayılanlarla devam */
+      }
+    }
+    read()
+    window.addEventListener('storage', read)
+  },
+  save: (raw) => (raw === null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, raw)),
+}
+
+/** Canlı kurulumda buraya bulut Backend'i gelir. Boşken hiçbir env anahtarı gerekmez. */
+const remote = null as Backend | null
+/** Demoda her ziyaretçi yalnızca kendi tarayıcısındaki veriyi değiştirir. */
+export const DEMO_MODE = remote === null
+const backend = remote ?? local
+
+let state = parse(null)
+let started = false
+const listeners = new Set<() => void>()
+const set = (next: Availability) => {
+  state = next
+  listeners.forEach((l) => l())
+}
+
+export function getAvailability(): Availability {
+  if (!started) {
+    started = true
+    backend.watch((raw) => set(parse(raw)))
+  }
+  return state
+}
+
+/** Siteye anında yansır; kalıcı yazılamazsa false döner (değişiklik yalnızca bu sekmede kalır). */
+async function commit(next: Availability, raw: string | null) {
+  set(next)
+  try {
+    await backend.save(raw)
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function updateAvailability(change: (a: Availability) => Partial<Availability>) {
+  const current = getAvailability()
+  const next = { ...current, ...change(current) }
+  return commit(next, JSON.stringify(next))
+}
+
+export const resetAvailability = () => commit(parse(null), null)
+
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+
+export const useAvailability = () => useSyncExternalStore(subscribe, getAvailability)

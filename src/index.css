@@ -1,0 +1,185 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #08080a;
+  --color-coal: #101013;
+  --color-bone: #f3efe6;
+  --color-mute: #a39e94;
+  --color-gold: #c9a96e;
+  --color-line: rgba(255, 255, 255, 0.08);
+  --color-raised: #17171b;
+  --font-display: 'Archivo', system-ui, sans-serif;
+  --font-brand: 'Playfair Display', Georgia, serif;
+  --font-sans: 'Geist', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-ink);
+    scrollbar-gutter: stable;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #3a352b transparent;
+  }
+  body {
+    @apply bg-ink text-bone font-sans antialiased;
+    overflow-x: clip;
+  }
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-ink);
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 3px;
+  }
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+  h1, h2, h3 {
+    @apply font-display;
+    text-wrap: balance;
+  }
+}
+
+.font-display, h1, h2, h3 {
+  font-stretch: 116%;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+/* Marka adı ve bölüm başlıkları */
+.font-brand {
+  font-stretch: normal;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  font-variant-numeric: lining-nums;
+}
+
+@utility wrap {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 3vw, 2.5rem);
+}
+@utility h-section {
+  font-size: clamp(1.7rem, 3vw, 2.5rem);
+  line-height: 1.04;
+}
+@utility section {
+  padding-block: clamp(3.5rem, 5vw, 4.25rem);
+}
+/* Teknik etiket: numara, süre, durum */
+@utility label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+/* Yükseltilmiş yüzey: üstten gelen ince iç ışık + 1px çerçeve */
+@utility panel {
+  border: 1px solid var(--color-line);
+  background: linear-gradient(180deg, var(--color-raised), #0d0d10 70%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+/* Mimari köşe çizgileri */
+@utility ticks {
+  --t: rgba(201, 169, 110, 0.75);
+  background-image:
+    linear-gradient(var(--t), var(--t)), linear-gradient(var(--t), var(--t)), linear-gradient(var(--t), var(--t)), linear-gradient(var(--t), var(--t)),
+    linear-gradient(var(--t), var(--t)), linear-gradient(var(--t), var(--t)), linear-gradient(var(--t), var(--t)), linear-gradient(var(--t), var(--t));
+  background-repeat: no-repeat;
+  background-size: 14px 1px, 1px 14px, 14px 1px, 1px 14px, 14px 1px, 1px 14px, 14px 1px, 1px 14px;
+  background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%;
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Sonsuz şerit: iki eş yarı, her biri -%100 kayar */
+.marquee {
+  display: flex;
+  overflow: hidden;
+}
+.marquee > * {
+  display: flex;
+  flex-shrink: 0;
+  min-width: 100%;
+  justify-content: space-around;
+  animation: marquee var(--speed, 40s) linear infinite;
+}
+.marquee.reverse > * {
+  animation-direction: reverse;
+}
+.marquee.pausable:hover > * {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* Fareyi izleyen kenar ışığı: --mx / --my kart koordinatı */
+.spotlight {
+  position: relative;
+}
+.spotlight::before,
+.spotlight::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.spotlight::before {
+  padding: 1px;
+  background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), #f0d9a8, rgba(201, 169, 110, 0.25) 45%, transparent 70%);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.spotlight::after {
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(201, 169, 110, 0.1), transparent 65%);
+}
+.spotlight-group:hover .spotlight::before,
+.spotlight:hover::after {
+  opacity: 1;
+}
+
+/* Ana düğmede hover ışık geçişi */
+.sheen {
+  transform: translateX(-130%) skewX(-18deg);
+}
+:hover > .sheen {
+  transform: translateX(330%) skewX(-18deg);
+  transition: transform 0.9s var(--ease-out-expo);
+}
+
+.map-dark {
+  filter: grayscale(1) invert(0.92) sepia(0.25) contrast(0.88) brightness(0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
