@@ -2,10 +2,10 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { isClosed, openDays, slotGrid, type Day } from '../lib/booking'
+import { addDays, dayName, isClosed, openDays, shortDate, slotGrid, type Day } from '../lib/booking'
 import { useBooking } from '../lib/BookingContext'
 import { useModal } from '../lib/scroll'
-import { DEMO_MODE, INTERVALS, login, mastersOf, OFF_REASONS, resetAvailability, updateAvailability, type Availability, type ShopMode } from '../services/availability'
+import { cancelBooking, DEMO_MODE, INTERVALS, login, mastersOf, OFF_REASONS, resetAvailability, updateAvailability, type Availability, type ShopMode } from '../services/availability'
 import { Block, HoursTab, MastersTab, pill, ServicesTab, SpecialTab, Switch, type OnDirty } from './AdminTabs'
 import { Button, expo } from './ui'
 
@@ -115,6 +115,42 @@ function Panel({ onDirty }: { onDirty: OnDirty }) {
   )
 }
 
+/** Siteden alınan, günü geçmemiş randevular. */
+function BookingList({ onResult }: { onResult: (ok: boolean) => void }) {
+  const { bookings, now } = useBooking()
+  const [busy, setBusy] = useState('')
+  const list = bookings.filter((b) => b.id && b.date >= now.dateKey).sort((x, y) => (x.date + x.start).localeCompare(y.date + y.start))
+  const dayOf = (key: string) => (key === now.dateKey ? 'Bugün' : key === addDays(now.dateKey, 1) ? 'Yarın' : `${shortDate(key)} ${dayName(key)}`)
+  const cancel = async (id: string, label: string) => {
+    if (!window.confirm(`${label} randevusu iptal edilsin mi? Saat müşterilere yeniden açılır. Müşteriye haber gitmez, WhatsApp’tan sen yaz.`)) return
+    setBusy(id)
+    onResult(await cancelBooking(id))
+    setBusy('')
+  }
+  return (
+    <Block title={`Alınan randevular (${list.length})`} className="lg:col-span-2">
+      {list.length ? (
+        <ul className="divide-y divide-line">
+          {list.map((b) => {
+            const label = `${b.name}, ${dayOf(b.date)} ${b.start}`
+            return (
+              <li key={b.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                <div className="min-w-0 break-words">
+                  <p className="font-medium"><span className="text-gold">{dayOf(b.date)} <span className="font-mono">{b.start}</span></span> · {b.name}</p>
+                  <p className="text-sm text-mute">{b.masterName} · {b.services} · {b.minutes} dk</p>
+                </div>
+                <button type="button" disabled={busy === b.id} aria-label={`${label} randevusunu iptal et`} onClick={() => void cancel(b.id!, label)} className="min-h-11 shrink-0 border border-[#c9705f]/50 px-3 text-sm text-[#e79a8b] transition-colors hover:bg-[#c9705f]/15 disabled:opacity-50">İptal et</button>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <p className="text-sm text-mute">Henüz randevu yok. Siteden alınanlar burada görünür.</p>
+      )}
+    </Block>
+  )
+}
+
 function TodayTab() {
   const { availability: a, hours, mode, now } = useBooking()
   const days = openDays(now, hours)
@@ -141,6 +177,7 @@ function TodayTab() {
   return (
     <div className="grid gap-3 lg:grid-cols-[5fr_7fr] lg:items-start">
       {failed && <p role="alert" className="sticky top-16 z-10 border border-[#c9705f]/50 bg-raised px-4 py-3 text-sm text-[#e79a8b] lg:col-span-2">Son değişiklik kaydedilemedi, müşteriler görmüyor. Bağlantını kontrol edip tekrar dene.</p>}
+      <BookingList onResult={(ok) => setFailed(!ok)} />
       <div className="grid gap-3">
         <Block title="Dükkân durumu">
           <div className="grid grid-cols-3 gap-2">

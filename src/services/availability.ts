@@ -3,10 +3,13 @@
  * hizmetler) yalnızca buradan okunur ve yazılır. src/data/brand.ts başlangıç verisidir: kayıtta `null`
  * olan alan oradan gelir.
  *
+ * Alınan randevular ayrı kayıttadır: paneldeki kayıt onları ezemez.
+ *
  * Yayında veri netlify/functions/state.ts üzerinden Supabase'de, geliştirmede localStorage'da durur.
  */
 import { useSyncExternalStore } from 'react'
 import { brand, type Category, type Hours, type Master, type Service, type Span } from '../data/brand.ts'
+import { makeBooking, shopNow, type Booking, type BookingRequest, type Busy } from '../lib/booking.ts'
 
 export type ShopMode = 'normal' | 'break' | 'closed'
 export const INTERVALS = [30, 45, 60] as const
@@ -112,17 +115,38 @@ export function parse(raw: string | null): Availability {
 }
 
 // ---- Depolama ----
+/** Panel girişi yoksa yalnızca Busy alanları gelir. */
+export type KnownBooking = Busy & Partial<Booking>
+/** booking null: saat bu arada doldu */
+export interface BookResult { booking: Booking | null; bookings: KnownBooking[] }
+
 export interface Backend {
   /** Kaydı hemen (veya yüklenince) verir, her dış değişiklikte yeniden çağırır. */
-  watch(onData: (raw: string | null) => void): void
+  watch(onData: (raw: string | null) => void, onBookings: (list: KnownBooking[]) => void): void
   /** null: kaydı siler. Başarısızsa hata fırlatır. */
   save(raw: string | null): void | Promise<void>
+  book(r: BookingRequest): Promise<BookResult>
+  /** Kalan randevuları döner. */
+  cancel(id: string): Promise<KnownBooking[]>
 }
 
 const KEY = 'atlas-availability'
+const BOOKINGS_KEY = 'atlas-bookings'
+const localBookings = (): Booking[] => {
+  try {
+    return JSON.parse(localStorage.getItem(BOOKINGS_KEY) ?? '[]')
+  } catch {
+    return []
+  }
+}
+const saveLocal = (list: Booking[]) => {
+  localStorage.setItem(BOOKINGS_KEY, JSON.stringify(list))
+  return list
+}
 const local: Backend = {
-  watch(onData) {
+  watch(onData, onBookings) {
     const read = () => {
+      onBookings(localBookings())
       try {
         onData(localStorage.getItem(KEY))
       } catch {
@@ -133,6 +157,12 @@ const local: Backend = {
     window.addEventListener('storage', read)
   },
   save: (raw) => (raw === null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, raw)),
+  async book(r) {
+    const list = localBookings()
+    const booking = makeBooking(state, list, r, shopNow(), crypto.randomUUID())
+    return { booking, bookings: booking ? saveLocal([...list, booking]) : list }
+  },
+  cancel: async (id) => saveLocal(localBookings().filter((b) => b.id !== id)),
 }
 
 /** Yalnızca `npm run dev` demo modundadır; yayınlanan site hep sunucudaki ortak veriyi kullanır. */
@@ -140,27 +170,44 @@ export const DEMO_MODE = !import.meta.env?.PROD
 
 const ENDPOINT = '/.netlify/functions/state'
 let pin = '' // yalnızca bellekte: sayfa yenilenince panel yeniden sorar
-let publish: (raw: string | null) => void = () => {}
+let publish: (data: Loaded) => void = () => {}
 let writes = 0 // okuma sürerken yapılan kayıt, eski yanıtla ezilmesin
 let queue: Promise<unknown> = Promise.resolve() // kayıtlar sırayla gider
 
 async function request(method: string, body?: string) {
   const res = await fetch(ENDPOINT, { method, body, cache: 'no-store', headers: pin ? { 'x-admin-pin': pin } : {} })
-  if (!res.ok) throw new Error(String(res.status))
+  if (!res.ok && res.status !== 409) throw new Error(String(res.status))
   return res
 }
-const rawOf = async (res: Response) => JSON.stringify(((await res.json()) as { payload: unknown }).payload)
+interface Loaded { raw: string; bookings: KnownBooking[] }
+async function load(): Promise<Loaded> {
+  // PIN varsa POST: randevular ad ve hizmetleriyle gelir
+  const { payload, bookings } = (await (await request(pin ? 'POST' : 'GET')).json()) as { payload: unknown; bookings: KnownBooking[] }
+  return { raw: JSON.stringify(payload), bookings }
+}
+/** Sırayla yazar; bu sırada yolda olan eski okuma yanıtı yok sayılır. */
+function write(method: string, body: string) {
+  writes++
+  const run = queue.then(() => request(method, body)).finally(() => writes++)
+  queue = run.catch(() => {})
+  return run
+}
 
 const remote: Backend = {
-  watch(onData) {
-    publish = onData
+  watch(onData, onBookings) {
+    publish = ({ raw, bookings }) => {
+      onBookings(bookings)
+      onData(raw)
+    }
     let last: string | null = null
     const read = async () => {
       if (document.hidden) return
       const seen = writes
       try {
-        const raw = await rawOf(await request('GET'))
-        if (seen === writes && raw !== last) onData((last = raw))
+        const { raw, bookings } = await load()
+        if (seen !== writes) return
+        onBookings(bookings)
+        if (raw !== last) onData((last = raw))
       } catch {
         /* sunucuya ulaşılamadı: eldeki veriyle devam, bir sonraki turda yeniden denenir */
       }
@@ -169,12 +216,9 @@ const remote: Backend = {
     setInterval(read, 60_000)
     document.addEventListener('visibilitychange', read)
   },
-  save(raw) {
-    writes++
-    const run = queue.then(() => request('PUT', raw ?? '{}')).finally(() => writes++)
-    queue = run.catch(() => {})
-    return run.then(() => {})
-  },
+  save: async (raw) => void (await write('PUT', raw ?? '{}')),
+  book: async (r) => (await write('PATCH', JSON.stringify(r))).json(),
+  cancel: async (id) => ((await (await write('DELETE', JSON.stringify({ id }))).json()) as BookResult).bookings,
 }
 
 const backend = DEMO_MODE ? local : remote
@@ -184,7 +228,7 @@ export async function login(input: string): Promise<'ok' | 'wrong' | 'offline'> 
   if (DEMO_MODE) return input === '1234' ? 'ok' : 'wrong'
   pin = input
   try {
-    publish(await rawOf(await request('POST')))
+    publish(await load())
     return 'ok'
   } catch (error) {
     pin = ''
@@ -193,17 +237,22 @@ export async function login(input: string): Promise<'ok' | 'wrong' | 'offline'> 
 }
 
 let state = parse(null)
+let bookings: KnownBooking[] = []
 let started = false
 const listeners = new Set<() => void>()
 const set = (next: Availability) => {
   state = next
   listeners.forEach((l) => l())
 }
+const setBookings = (list: KnownBooking[]) => {
+  bookings = list
+  listeners.forEach((l) => l())
+}
 
 export function getAvailability(): Availability {
   if (!started) {
     started = true
-    backend.watch((raw) => set(parse(raw)))
+    backend.watch((raw) => set(parse(raw)), setBookings)
   }
   return state
 }
@@ -233,3 +282,23 @@ function subscribe(listener: () => void) {
 }
 
 export const useAvailability = () => useSyncExternalStore(subscribe, getAvailability)
+export const useBookings = () => useSyncExternalStore(subscribe, () => bookings)
+
+export async function book(r: BookingRequest): Promise<Booking | 'taken' | 'offline'> {
+  try {
+    const result = await backend.book(r)
+    setBookings(result.bookings)
+    return result.booking ?? 'taken'
+  } catch {
+    return 'offline'
+  }
+}
+
+export async function cancelBooking(id: string) {
+  try {
+    setBookings(await backend.cancel(id))
+    return true
+  } catch {
+    return false
+  }
+}

@@ -1,5 +1,5 @@
 import { brand, type Hours, type Master, type Service, type Span, type Style } from '../data/brand.ts'
-import { weekOf, type Availability, type ShopMode } from '../services/availability.ts'
+import { mastersOf, servicesOf, weekOf, type Availability, type ShopMode } from '../services/availability.ts'
 
 export const ANY_MASTER = 'any'
 export const initialsOf = (m: Pick<Master, 'name' | 'initials'>) =>
@@ -102,15 +102,50 @@ export function slotGrid(day: Day, hours = standard, interval = 30): string[] {
 export const isClosed = (cell: string, interval: number, closed: string[]) =>
   closed.some((c) => toMinutes(c) >= toMinutes(cell) && toMinutes(c) < toMinutes(cell) + interval)
 
-/** Kapanışı aşmayan başlangıçlar. Süresi kapalı bir hücreye taşan başlangıç da doludur. */
-export function slotsFor(day: Day, duration: number, now: LocalNow, hours = standard, interval = 30, closed: string[] = []) {
+/** Bir ustanın alınmış zamanı. Herkese açık okunan tek randevu bilgisi budur. */
+export interface Busy { master: string; date: string; start: string; minutes: number }
+/** Ad ve hizmetler yalnızca panelde görünür. */
+export interface Booking extends Busy { id: string; masterName: string; name: string; services: string }
+export interface BookingRequest { services: string[]; master: string; date: string; start: string; name: string }
+
+/** Seçime göre randevu alabilecek ustalar: "Fark etmez" ise müsait olan herkes. */
+export const candidatesOf = (a: Availability, master: string) =>
+  mastersOf(a).filter((m) => a.mastersOff[m.id] === undefined && (master === ANY_MASTER || m.id === master)).map((m) => m.id)
+
+/** Aralığın tamamında boş olan ilk usta. */
+export const freeMaster = (busy: Busy[], masters: string[], date: string, start: number, minutes: number) =>
+  masters.find((id) => !busy.some((b) =>
+    b.master === id && b.date === date && toMinutes(b.start) < start + Math.max(minutes, 1) && toMinutes(b.start) + b.minutes > start))
+
+/** Kapanışı aşmayan başlangıçlar. Süresi kapalı bir hücreye taşan başlangıç da doludur; `taken`: ustaların hepsi randevulu. */
+export function slotsFor(day: Day, duration: number, now: LocalNow, hours = standard, interval = 30, closed: string[] = [], busy: Busy[] = [], masters: string[] = []) {
   const grid = slotGrid(day, hours, interval)
   const h = hoursOn(hours, day.key)
   const full = grid.filter((c) => isClosed(c, interval, closed)).map(toMinutes)
   return grid
     .map((time) => ({ time, start: toMinutes(time) }))
     .filter(({ start }) => h && start + duration <= toMinutes(h.close) && (day.key !== now.dateKey || start > now.minutes))
-    .map(({ time, start }) => ({ time, free: !full.some((c) => c < start + Math.max(duration, interval) && c + interval > start) }))
+    .map(({ time, start }) => {
+      const open = !full.some((c) => c < start + Math.max(duration, interval) && c + interval > start)
+      const taken = open && masters.length > 0 && !freeMaster(busy, masters, day.key, start, duration)
+      return { time, free: open && !taken, taken }
+    })
+}
+
+/** İstek hâlâ geçerliyse randevuyu kurar; saat dolmuş, geçmiş veya kapanmışsa null. Son sözü sunucuda bu söyler. */
+export function makeBooking(a: Availability, busy: Busy[], r: BookingRequest, now: LocalNow, id: string): Booking | null {
+  const services = servicesOf(a).filter((s) => s.active !== false && r.services.includes(s.id))
+  const { minutes } = totals(services)
+  const hours = scheduleOf(a)
+  const day = openDays(now, hours, shopMode(a, now) === 'closed').find((d) => d.key === r.date)
+  const masters = candidatesOf(a, r.master)
+  if (!services.length || services.length !== r.services.length || !day || !masters.length) return null
+  if (!slotsFor(day, minutes, now, hours, a.interval, a.closedSlots[day.key], busy, masters).some((s) => s.free && s.time === r.start)) return null
+  const master = freeMaster(busy, masters, day.key, toMinutes(r.start), minutes)!
+  return {
+    id, master, date: day.key, start: r.start, minutes,
+    masterName: mastersOf(a).find((m) => m.id === master)!.name, name: r.name.trim(), services: services.map((s) => s.name).join(', '),
+  }
 }
 
 /** Stil Bulucu: kurallar brand.finder içinde. */
@@ -176,7 +211,7 @@ export const waLink = (text: string) => `https://wa.me/${intlPhone}?text=${encod
 export function bookingMessage(b: { services: Service[]; master: string; day: Day; slot: string; name: string }) {
   const t = totals(b.services)
   return [
-    `Merhaba ${brand.name}, randevu almak istiyorum.`,
+    `Merhaba ${brand.name}, siteden randevu aldım.`,
     '',
     `Ad soyad: ${b.name.trim()}`,
     `Tarih: ${b.day.date} ${dayName(b.day.key)}, ${b.slot}`,

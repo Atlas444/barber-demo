@@ -15,7 +15,7 @@ Yığın: Vite 8, React 19, TypeScript 7, Tailwind v4 (`src/index.css` içinde `
 - `src/services/availability.ts`: **merkezi veri katmanı**. Dükkân/usta durumu, haftalık saatler, özel günler, hizmetler, ustalar, paket önerisi; doğrulama kuralları, `DEMO_MODE`, `Backend` arayüzü. Bileşenler `brand.services`/`brand.hours` ya da `brand.masters` okumaz: `useBooking()` içindeki `catalog` (aktif hizmetler), `hours` ve `masters` kullanılır
 - `netlify/functions/state.ts` + `netlify.toml`: Supabase'e giden tek uç, testi `src/services/state.test.ts`
 - `src/components/Admin.tsx` (panel kabuğu + Bugün), `AdminTabs.tsx` (Özel Gün, Saatler, Hizmetler, Ustalar)
-- `src/lib/booking.ts`: saat, slot, toplam, `bookingHints`, WhatsApp metni (saf mantık, testli)
+- `src/lib/booking.ts`: saat, slot, toplam, `makeBooking` (randevu kuralı, sunucuda ve demoda aynı), `bookingHints`, WhatsApp metni (saf mantık, testli)
 - `src/lib/BookingContext.tsx`: seçim durumu. `src/lib/scroll.ts`: Lenis/ScrollTrigger, `useModal`
 - `src/components/ui.tsx`: ortak parçalar (`Button`, `Head`, `RouteLink`, `Lines`, `Count`); yenisini yazmadan önce bak
 - `public/images/stiller/<stil-id>.webp`: yapay zekâ ile üretilmiş stil fotoğrafları (800×1200). `scripts/render_styles.py` yerel Z-Image-Turbo modeliyle (Apache 2.0, ~31 GB, 12 GB ekran kartı) her stilden birkaç deneme üretir, en iyisi elle seçilir. Aynı adla gerçek fotoğraf konabilir.
@@ -47,7 +47,7 @@ Yığın: Vite 8, React 19, TypeScript 7, Tailwind v4 (`src/index.css` içinde `
 
 ## Yönetim paneli
 `#yonetim`. Renk, font ve düzen ayarı **eklenmez**.
-- **Bugün**: dükkân durumu, usta müsaitliği, randevu aralığı, kapalı slotlar
+- **Bugün**: siteden alınan randevular (iptal edince saat açılır), dükkân durumu, usta müsaitliği, randevu aralığı, kapalı slotlar
 - **Özel Gün**: "Yarın Kapalı", tarihe özel kapalı/saat (haftalık düzeni ezer)
 - **Saatler**: Pzt–Paz açık/kapalı ve saat
 - **Ustalar**: ekle, adını/kısaltmasını/kart bilgisini düzenle, onayla sil (en az bir usta kalır). Liste kaydedilmediyse `brand.masters` kullanılır
@@ -57,7 +57,7 @@ Yığın: Vite 8, React 19, TypeScript 7, Tailwind v4 (`src/index.css` içinde `
 
 **Demo modu:** (`DEMO_MODE`) yalnızca `npm run dev`. Veri o tarayıcının `localStorage`'ında, PIN `1234`. "Varsayılana sıfırla" yalnızca burada görünür. `npm run preview` fonksiyonu çalıştırmaz: site varsayılanları gösterir, panel açılmaz.
 
-Randevular kaydedilmez, WhatsApp mesajı olarak açılır.
+**Randevular:** Müşteri "WhatsApp'ta Onayla"ya basınca saat o usta için kapanır (diğerleri "Alındı" görür) ve WhatsApp mesajı açılır; ayrıca onay beklenmez. Kayıt aynı tabloda `id = 'bookings'` satırıdır, `rev` ile korunur; panel kaydı onu ezmez. Herkese açık yanıtta ad ve hizmet **bulunmaz**. Geçmiş günler sonraki yazmada silinir.
 
 ## Yeni müşteriye uyarlama
 1. Ana şablonu kopyala (`node_modules` ve `dist` hariç), `npm install`.

@@ -1,10 +1,11 @@
 import { AnimatePresence, LayoutGroup, motion, useInView } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Copy, Info, MessageCircle, X } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, Check, Copy, Info, MessageCircle, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ANY_MASTER, bookingHints, bookingMessage, formatTL, hoursRows, initialsOf, waLink } from '../lib/booking'
+import { ANY_MASTER, bookingHints, bookingMessage, dayName, formatTL, hoursRows, initialsOf, waLink } from '../lib/booking'
 import { useBooking } from '../lib/BookingContext'
 import { useModal } from '../lib/scroll'
+import { book } from '../services/availability'
 import { ServiceRow } from './ServiceRow'
 import { Button, Count, expo, Head } from './ui'
 
@@ -32,11 +33,36 @@ function Hints() {
   )
 }
 
+/** Saat ayrıldı. WhatsApp açılmadıysa veya mesaj gönderilmediyse buradan yeniden açılır. */
+function Booked({ focus }: { focus: boolean }) {
+  const { booked, setBooked, copy } = useBooking()
+  const ref = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (focus) ref.current?.focus({ preventScroll: true })
+  }, [focus])
+  const { summary, text } = booked!
+  return (
+    <div role="status" className="flex min-h-0 flex-1 flex-col justify-center gap-4 overflow-y-auto p-5 lg:p-6">
+      <span aria-hidden className="grid size-12 shrink-0 place-items-center bg-gold text-ink"><Check strokeWidth={1.75} /></span>
+      <h3 ref={ref} tabIndex={-1} className="text-2xl outline-none">Bu saat sana ayrıldı</h3>
+      <p className="font-medium text-gold">{summary}</p>
+      <p className="text-mute">Özetin bize ulaşması için WhatsApp’taki mesajı göndermeyi unutma. Gelemeyeceksen aynı yerden yaz, saati açalım.</p>
+      <div className="flex gap-2">
+        <Button className="flex-1 px-3!" href={waLink(text)}><MessageCircle size={18} strokeWidth={1.75} /> WhatsApp’ı aç</Button>
+        <Button kind="line" className="px-4!" aria-label="Randevu özetini kopyala" onClick={() => void copy(text, 'Randevu özeti kopyalandı')}><Copy size={18} strokeWidth={1.75} /></Button>
+      </div>
+      <Button kind="line" onClick={() => setBooked(null)}>Yeni randevu al</Button>
+    </div>
+  )
+}
+
 /** Çekmece ve sayfa içi bölüm aynı durumu paylaşır. */
 function BookingFlow() {
   const b = useBooking()
   const id = useId()
   const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
+  const [mine, setMine] = useState(false) // onay ekranında odak, randevunun alındığı yere gider
   const last = b.step === 2
   const noMaster = b.freeMasters.length === 0
   const masterIssue = noMaster ? 'Şu an müsait usta yok. Lütfen daha sonra tekrar dene.' : 'Seçtiğin usta şu an müsait değil, başka bir usta seç.'
@@ -47,8 +73,8 @@ function BookingFlow() {
     setError('')
     b.setStep(n)
   }
-  /** Eksik varsa ilgili adıma götürür, yoksa mesajı verir. */
-  const message = () => {
+  /** Eksik varsa ilgili adıma götürür; yoksa saati ayırır ve WhatsApp mesajını açar. */
+  const confirm = async () => {
     const checks: [boolean, number, string][] = [
       [b.services.length > 0, 0, 'Devam etmek için en az bir hizmet seç.'],
       [b.masterOk, 1, masterIssue],
@@ -59,21 +85,32 @@ function BookingFlow() {
     if (missing) {
       b.setStep(missing[1])
       setError(missing[2])
-      return null
+      return
     }
     setError('')
-    const master =
-      b.masters.find((m) => m.id === b.master)?.name ?? (allFree ? 'Fark etmez' : `Fark etmez (müsait: ${freeNames.join(', ')})`)
-    return bookingMessage({ services: b.services, master, day: b.day!, slot: b.slot!, name: b.name })
+    setSending(true)
+    const { services, name } = b
+    const day = b.day!
+    // Kayıttan sonra açılan pencereyi tarayıcı engeller: sekme dokunuş anında açılır, adresi sonra verilir
+    const tab = window.open('', '_blank')
+    const result = await book({ services: b.ids, master: b.master, date: day.key, start: b.slot!, name })
+    setSending(false)
+    if (typeof result === 'string') {
+      tab?.close()
+      setError(result === 'taken' ? 'Bu saat az önce doldu, başka bir saat seç.' : 'Randevu kaydedilemedi. Bağlantını kontrol edip tekrar dene veya bizi ara.')
+      return
+    }
+    const text = bookingMessage({ services, master: result.masterName, day, slot: result.start, name })
+    b.setBooked({ text, summary: `${day.date} ${dayName(day.key)}, ${result.start} · ${result.masterName}` })
+    b.clear()
+    setMine(true)
+    if (tab) {
+      tab.opener = null
+      tab.location.href = waLink(text)
+    }
   }
-  const confirm = () => {
-    const text = message()
-    if (text) window.open(waLink(text), '_blank', 'noopener')
-  }
-  const copy = () => {
-    const text = message()
-    if (text) void b.copy(text, 'Randevu özeti kopyalandı')
-  }
+
+  if (b.booked && !b.ids.length) return <Booked focus={mine} />
 
   return (
     <LayoutGroup id={id}>
@@ -144,9 +181,9 @@ function BookingFlow() {
                     <legend className="mb-2 font-medium">Başlangıç saati</legend>
                     {b.slots.length > 0 ? (
                       <div className="grid grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-2">
-                        {b.slots.map(({ time, free }) => (
-                          <button key={time} type="button" disabled={!free} aria-label={free ? time : `${time}, dolu`} aria-pressed={time === b.slot} onClick={() => { b.setSlot(time); setError('') }} className={`min-h-11 border font-mono text-sm leading-tight transition-colors disabled:cursor-not-allowed disabled:border-transparent disabled:bg-bone/[.03] disabled:text-mute/60 ${time === b.slot ? 'border-gold bg-gold text-ink' : 'border-line hover:border-gold/60'}`}>
-                            {free ? time : <><s className="block text-xs">{time}</s><span className="text-[11px]">Dolu</span></>}
+                        {b.slots.map(({ time, free, taken }) => (
+                          <button key={time} type="button" disabled={!free} aria-label={free ? time : `${time}, ${taken ? 'alındı' : 'dolu'}`} aria-pressed={time === b.slot} onClick={() => { b.setSlot(time); setError('') }} className={`min-h-11 border font-mono text-sm leading-tight transition-colors disabled:cursor-not-allowed disabled:border-transparent disabled:bg-bone/[.03] disabled:text-mute/60 ${time === b.slot ? 'border-gold bg-gold text-ink' : 'border-line hover:border-gold/60'}`}>
+                            {free ? time : <><s className="block text-xs">{time}</s><span className="text-[11px]">{taken ? 'Alındı' : 'Dolu'}</span></>}
                           </button>
                         ))}
                       </div>
@@ -164,7 +201,7 @@ function BookingFlow() {
                       onChange={(e) => { b.setName(e.target.value); setError('') }}
                       className="h-12 w-full border border-bone/25 bg-ink px-4 text-base transition-colors focus:border-gold"
                     />
-                    <p className="mt-3 text-sm text-mute">Randevun, WhatsApp mesajına yanıt verdiğimizde kesinleşir.</p>
+                    <p className="mt-3 text-sm text-mute">Butona basınca saat sana ayrılır, özet WhatsApp’tan bize gelir.</p>
                   </div>
                 </div>
               )}
@@ -182,10 +219,7 @@ function BookingFlow() {
           <div className="flex gap-2">
             {b.step > 0 && <Button kind="line" className="px-4!" aria-label="Önceki adım" onClick={() => goto(b.step - 1)}><ArrowLeft size={18} strokeWidth={1.75} /></Button>}
             {last ? (
-              <>
-                <Button className="flex-1 px-3!" onClick={confirm}><MessageCircle size={18} strokeWidth={1.75} /> WhatsApp’ta Onayla</Button>
-                <Button kind="line" className="px-4!" aria-label="Randevu özetini kopyala" onClick={copy}><Copy size={18} strokeWidth={1.75} /></Button>
-              </>
+              <Button className="flex-1 px-3!" disabled={sending} onClick={() => void confirm()}><MessageCircle size={18} strokeWidth={1.75} /> {sending ? 'Saat ayrılıyor…' : 'WhatsApp’ta Onayla'}</Button>
             ) : (
               <Button className="flex-1" disabled={(b.step === 0 && !b.services.length) || (b.step === 1 && !b.masterOk)} onClick={() => goto(b.step + 1)}>Devam et <ArrowRight size={18} strokeWidth={1.75} /></Button>
             )}

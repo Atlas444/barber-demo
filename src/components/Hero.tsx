@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react'
 import { useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { brand } from '../data/brand'
 import { useBooking } from '../lib/BookingContext'
-import { hoursOn, hoursRows, initialsOf, slotsFor } from '../lib/booking'
+import { ANY_MASTER, candidatesOf, hoursOn, hoursRows, initialsOf, slotsFor } from '../lib/booking'
 import { gsap, matches, MOTION_OK } from '../lib/scroll'
 import { Ambient } from './Ambient'
 import { Button, expo, Lines, Magnetic, RouteLink } from './ui'
@@ -45,10 +45,10 @@ function MasterCount() {
 
 /** Yönetim panelindeki değişiklikler bu karta anında yansır. */
 function LiveCard() {
-  const { now, hours, mode, status, days, availability, freeMasters } = useBooking()
+  const { now, hours, mode, status, days, availability, bookings, freeMasters } = useBooking()
   const today = mode === 'closed' ? null : hoursOn(hours, now.dateKey)
   const next = days
-    .map((d) => ({ d, slot: slotsFor(d, 30, now, hours, availability.interval, availability.closedSlots[d.key]).find((s) => s.free) }))
+    .map((d) => ({ d, slot: slotsFor(d, 30, now, hours, availability.interval, availability.closedSlots[d.key], bookings, candidatesOf(availability, ANY_MASTER)).find((s) => s.free) }))
     .find((x) => x.slot)
   const rows = [
     ['Bugün', today ? `${today.open}–${today.close}` : 'Kapalı'],

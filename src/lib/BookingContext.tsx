@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { mastersOf, offerOf, servicesOf, useAvailability } from '../services/availability'
-import { ANY_MASTER, openDays, openStatus, scheduleOf, shopMode, shopNow, slotsFor, totals, type Day } from './booking'
+import { mastersOf, offerOf, servicesOf, useAvailability, useBookings } from '../services/availability'
+import { ANY_MASTER, candidatesOf, openDays, openStatus, scheduleOf, shopMode, shopNow, slotsFor, totals, type Day } from './booking'
 
 function useBookingState() {
   const [picked, setIds] = useState<string[]>([])
@@ -11,6 +11,8 @@ function useBookingState() {
   const [name, setName] = useState('')
   const [step, setStep] = useState(0)
   const [drawer, setDrawer] = useState(false)
+  /** Son alınan randevu; yeni hizmet seçilene kadar onay ekranı görünür. */
+  const [booked, setBooked] = useState<{ summary: string; text: string } | null>(null)
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null)
   const [now, setNow] = useState(() => shopNow())
 
@@ -26,6 +28,7 @@ function useBookingState() {
 
   // Yönetim panelindeki her değişiklik buradan tüm bölümlere akar
   const availability = useAvailability()
+  const bookings = useBookings()
   const hours = scheduleOf(availability)
   const catalog = servicesOf(availability).filter((s) => s.active !== false)
   const mode = shopMode(availability, now)
@@ -41,15 +44,20 @@ function useBookingState() {
   const total = totals(services)
   const days = openDays(now, hours, mode === 'closed')
   const day: Day | undefined = days.find((d) => d.key === dayKey) ?? days[0]
-  const slots = day ? slotsFor(day, total.minutes, now, hours, availability.interval, availability.closedSlots[day.key]) : []
+  const slots = day ? slotsFor(day, total.minutes, now, hours, availability.interval, availability.closedSlots[day.key], bookings, candidatesOf(availability, master)) : []
   // Süre uzayınca, saat geçince veya panelden kapatılınca seçim geçersizleşebilir
   const slot = slots.find((s) => s.free && s.time === slotPick)?.time ?? null
   const notify = (text: string) => setToast({ id: Date.now(), text })
 
   return {
-    availability, catalog, offer: offerOf(availability), hours, mode, status, offReason, masters, freeMasters, masterOk,
+    availability, bookings, booked, setBooked, catalog, offer: offerOf(availability), hours, mode, status, offReason, masters, freeMasters, masterOk,
     ids, services, total, master, setMaster, days, day, setDayKey, slots, slot, setSlot, name, setName, step, setStep, now, toast, drawer,
     toggle: (id: string) => setIds((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id])),
+    clear: () => {
+      setIds([])
+      setSlot(null)
+      setStep(0)
+    },
     /** Uyarıdaki tek dokunuş: tekrarı çıkarır, gerekirse paketi ekler. */
     swap: (remove: string[], add?: string) => setIds((v) => [...v.filter((x) => !remove.includes(x)), ...(add ? [add] : [])]),
     openDrawer: () => setDrawer(true),

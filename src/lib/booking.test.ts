@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { parse } from '../services/availability.ts'
 import { brand } from '../data/brand.ts'
-import { badgeText, bookingHints, bookingMessage, hoursRows, initialsOf, scheduleOf, isClosed, openDays, openStatus, recommend, shopMode, shopNow, slotGrid, slotsFor, totals, waLink } from './booking.ts'
+import { ANY_MASTER, badgeText, bookingHints, bookingMessage, hoursRows, initialsOf, scheduleOf, isClosed, makeBooking, openDays, openStatus, recommend, shopMode, shopNow, slotGrid, slotsFor, totals, waLink } from './booking.ts'
 
 // 2026-12-19 Cumartesi, 2026-12-20 Pazar (İstanbul = UTC+3)
 const standard = scheduleOf(parse(null))
@@ -109,4 +109,28 @@ test('paket avantajı güncel fiyattan hesaplanır, fark kalmayınca susar', () 
 test('kısaltma addan Türkçe büyük harfle üretilir, girilen öncelikli', () => {
   assert.equal(initialsOf({ name: ' işık  öz ' }), 'İÖ')
   assert.equal(initialsOf({ name: 'Kerem Kaya', initials: 'KR' }), 'KR')
+})
+
+test('alınan saat o ustada süresi boyunca kapanır, aynı saat iki kez alınamaz', () => {
+  const now = at('2026-12-21T05:00:00Z')
+  const a = parse(null)
+  const [first, second, third] = brand.masters.map((m) => m.id)
+  const ask = (master: string, start = '10:00', services = ['signature']) => ({ services, master, date: '2026-12-21', start, name: ' Işık ' })
+  const one = makeBooking(a, [], ask(first), now, '1')!
+  assert.deepEqual([one.master, one.minutes, one.name], [first, 75, 'Işık'])
+  const taken = (masters: string[], busy = [one]) => slotsFor(openDays(now)[0], 30, now, standard, 30, [], busy, masters).filter((s) => s.taken).map((s) => s.time)
+  assert.deepEqual(taken([first]), ['10:00', '10:30', '11:00'])
+  assert.deepEqual(taken([first, second]), [])
+  assert.equal(makeBooking(a, [one], ask(first, '09:30'), now, '2'), null) // 75 dk, 10:00'a taşar
+  const two = makeBooking(a, [one], ask(ANY_MASTER), now, '2')!
+  assert.equal(two.master, second)
+  const three = makeBooking(a, [one, two], ask(ANY_MASTER), now, '3')!
+  assert.equal(three.master, third)
+  assert.equal(makeBooking(a, [one, two, three], ask(ANY_MASTER), now, '4'), null)
+  // Kapalı saat, izinli usta, geçmiş saat, ızgara dışı saat, bilinmeyen hizmet
+  assert.equal(makeBooking({ ...a, closedSlots: { '2026-12-21': ['10:00'] } }, [], ask(first), now, '5'), null)
+  assert.equal(makeBooking({ ...a, mastersOff: { [first]: '' } }, [], ask(first), now, '5'), null)
+  assert.equal(makeBooking(a, [], ask(first), at('2026-12-21T08:00:00Z'), '5'), null)
+  assert.equal(makeBooking(a, [], ask(first, '10:07'), now, '5'), null)
+  assert.equal(makeBooking(a, [], ask(first, '10:00', ['yok']), now, '5'), null)
 })
