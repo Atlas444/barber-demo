@@ -19,6 +19,7 @@ Yığın: Vite 8, React 19, TypeScript 7, Tailwind v4 (`src/index.css` içinde `
 - `src/lib/BookingContext.tsx`: seçim durumu. `src/lib/scroll.ts`: Lenis/ScrollTrigger, `useModal`
 - `src/components/ui.tsx`: ortak parçalar (`Button`, `Head`, `RouteLink`, `Lines`, `Count`); yenisini yazmadan önce bak
 - `public/images/stiller/<stil-id>.webp`: yapay zekâ ile üretilmiş stil fotoğrafları (800×1200). `scripts/render_styles.py` yerel Z-Image-Turbo modeliyle (Apache 2.0, ~31 GB, 12 GB ekran kartı) her stilden birkaç deneme üretir, en iyisi elle seçilir. Aynı adla gerçek fotoğraf konabilir.
+- `public/tanitim.html`: berberlere gönderilen özellik tanıtımı (`/tanitim.html`, aramada çıkmaz). Müşteri kopyasında sil.
 - `public/images/mekan/`: **henüz yok**. Fotoğraf gelince oluştur: `ic-mekan-genel.jpg`, `dis-cephe.jpg`, `kesim-istasyonlari.jpg`, `bekleme-alani.jpg`. Yoksa `VenueDrawing.tsx` çizimi görünür.
 
 ## Bölüm sırası (`src/App.tsx`)

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Berber sitesi özellikleri</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Playfair+Display:wght@700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#08080a;--coal:#121215;--up:#1b1b20;--bone:#f3efe6;--mute:#b3ada2;--gold:#c9a96e;--red:#e79a8b;--line:#ffffff1f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--ink);color:var(--bone);font:17px/1.6 Geist,system-ui,sans-serif;overflow-x:clip}
+section,header,footer{padding:clamp(40px,6vw,84px) max(5vw,18px)}
+.in{max-width:1160px;margin:auto}
+h1,h2{font-family:"Playfair Display",Georgia,serif;font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(30px,4vw,42px)}
+h3{font-size:19px;line-height:1.3;margin:0 0 6px;font-weight:600}
+p{margin:0;max-width:66ch}.lead{color:var(--mute);margin-top:18px;font-size:18px}
+.coal{background:var(--coal)}.gold{background:var(--gold);color:#14110a}.gold .lead,.gold p{color:#2b2313}
+.hero{display:grid;grid-template-columns:1fr 1.15fr;gap:clamp(32px,5vw,72px);align-items:center}
+.phones{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.ph{background:var(--coal);border:7px solid #2a2a30;border-radius:32px;padding:20px 14px 22px}
+.ph:nth-child(2){margin-top:44px}
+.ph b{display:block;font-size:16px;margin-bottom:2px}.ph small{color:var(--mute);font-size:13px;line-height:1.4;display:block}
+.cap{color:var(--mute);font-size:14px;margin-top:14px}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}
+.slots span{border:1px solid var(--line);min-height:44px;display:grid;place-content:center;text-align:center;font-size:15px;line-height:1.15}
+.slots .x{background:#ffffff0a;border-color:transparent;color:var(--mute);font-size:13px}.slots .on{background:var(--gold);color:#14110a;font-weight:600}
+.btn{background:var(--gold);color:#14110a;text-align:center;padding:11px 6px;font-weight:600;font-size:14px}
+.ap{border-top:1px solid var(--line);padding:11px 0;font-size:14px;line-height:1.4}.ap:first-of-type{margin-top:12px}
+.ap i{font-style:normal;color:var(--gold);font-weight:600}.ap u{text-decoration:none;color:var(--red);border:1px solid #c9705f80;padding:3px 9px;display:inline-block;margin-top:7px;font-size:13px}
+.steps{list-style:none;padding:0;margin:36px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:2px solid #14110a}
+.steps li{padding:18px 20px 0 0}
+.rows{margin:32px 0 0}.rows div{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:6px 32px;padding:20px 0;border-top:1px solid var(--line)}
+.rows dt{font-weight:600;font-size:19px;line-height:1.35}.rows dd{margin:0;color:var(--mute);max-width:66ch}
+.tabs{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(28px,5vw,64px);margin-top:32px}
+.tabs ul{margin:8px 0 0;padding-left:20px;color:var(--mute)}.tabs li{margin:5px 0}.tabs li::marker{color:var(--gold)}
+.big{background:var(--up);padding:clamp(22px,3vw,34px);align-self:stretch}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,64px)}
+.day{list-style:none;margin:32px 0 0;padding:0}.day li{display:grid;grid-template-columns:130px 1fr;gap:20px;padding:16px 0;border-top:1px solid var(--line)}
+.day b{color:var(--gold);font-weight:600}
+@media(max-width:860px){.hero,.tabs,.two{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){body{font-size:16px}.rows div,.day li{grid-template-columns:minmax(0,1fr);gap:4px}.phones{gap:10px}.ph{border-width:5px;border-radius:24px;padding:16px 10px}.ph:nth-child(2){margin-top:24px}}
+</style>
+</head>
+<body>
+
+<header><div class="in hero">
+  <div>
+    <h1>Randevu defterini kendi tutan berber sitesi</h1>
+    <p class="lead">Müşteri hizmetini, ustasını ve saatini telefonundan seçer. Saat o anda kapanır, randevu özeti WhatsApp’ınıza gelir. Siz tıraşa devam edersiniz.</p>
+    <p class="lead">Fiyatları, çalışma saatlerini ve ustaları da kendiniz, kod bilmeden telefonunuzdan değiştirirsiniz.</p>
+  </div>
+  <div>
+    <div class="phones">
+      <div class="ph"><b>Müşteri ekranı</b><small>Yarın, seçilen usta</small>
+        <div class="slots"><span>09:00</span><span class="x"><s>10:00</s>Alındı</span><span class="x"><s>10:30</s>Alındı</span><span>11:30</span><span class="on">12:00</span><span>12:30</span></div>
+        <div class="btn">WhatsApp’ta Onayla</div></div>
+      <div class="ph"><b>Sizin paneliniz</b><small>Alınan randevular</small>
+        <div class="ap"><i>Yarın 10:00</i> · Ahmet<small>1. usta · Saç ve sakal · 75 dk</small><u>İptal et</u></div>
+        <div class="ap"><i>Yarın 14:00</i> · Murat<small>2. usta · Saç kesimi · 45 dk</small><u>İptal et</u></div></div>
+    </div>
+    <p class="cap">Ekranlar temsilidir, isimler ve saatler örnektir.</p>
+  </div>
+</div></header>
+
+<section class="gold"><div class="in">
+  <h2>Bir randevu dört adımda alınır</h2>
+  <ol class="steps">
+    <li><h3>Hizmeti seçer</h3><p>Toplam süreyi ve tutarı baştan görür.</p></li>
+    <li><h3>Ustasını seçer</h3><p>İsterse “Fark etmez” der, o saatte boş olan usta atanır.</p></li>
+    <li><h3>Gün ve saat seçer</h3><p>Açık olduğunuz önümüzdeki 7 gün listelenir. Dolu saate basılamaz.</p></li>
+    <li><h3>WhatsApp’ta onaylar</h3><p>Saat kapanır. Ad, tarih, usta, hizmet ve tutar hazır mesaj olarak açılır.</p></li>
+  </ol>
+</div></section>
+
+<section><div class="in">
+  <h2>Aynı saate iki kişi yazılmaz</h2>
+  <p class="lead">Bir müşteri saati aldığında diğerleri o saati “Alındı” olarak görür. “Bu saat boş mu?” diye yazışmanız gerekmez.</p>
+  <dl class="rows">
+    <div><dt>Her ustanın takvimi ayrı</dt><dd>Bir ustanın saati dolunca yalnızca onunki kapanır. Diğer ustalar aynı saate randevu almaya devam eder.</dd></div>
+    <div><dt>Hizmetin süresi hesaba katılır</dt><dd>75 dakikalık bir paket, sürdüğü bütün saatleri kapatır. Uzun bir işin üstüne ikinci müşteri binmez.</dd></div>
+    <div><dt>İlk onaylayan alır</dt><dd>İki kişi aynı saate aynı anda basarsa randevu tek kişiye yazılır. Diğerinden başka bir saat seçmesi istenir.</dd></div>
+    <div><dt>İptalde saat yeniden açılır</dt><dd>Panelde “İptal et”e basmanız yeter. Saat yeniden müşterilere sunulur.</dd></div>
+    <div><dt>Müşteri bilgisi gizli kalır</dt><dd>Sitedeki ziyaretçi yalnızca saatin alındığını görür. İsmi ve hizmeti, şifreyle girilen panelde siz görürsünüz.</dd></div>
+  </dl>
+</div></section>
+
+<section class="coal"><div class="in">
+  <h2>Dükkânı cebinizden yönetirsiniz</h2>
+  <p class="lead">Panel şifreyle açılır, telefonda ve bilgisayarda çalışır. Değişiklikler sitede en geç bir dakika içinde görünür.</p>
+  <div class="tabs">
+    <div class="big"><h3>Bugün</h3><p>Gün içinde en çok kullanacağınız ekran.</p>
+      <ul>
+        <li>Yaklaşan randevular: gün, saat, müşteri, usta, hizmet ve süre</li>
+        <li>Dükkân durumu tek dokunuşla: normal, molada veya bugün kapalı. Gece yarısı kendiliğinden normale döner</li>
+        <li>Usta müsaitliği: izinli ya da molada olan ustaya randevu alınamaz</li>
+        <li>Randevu aralığı: 30, 45 veya 60 dakika</li>
+        <li>Telefonla ya da kapıdan gelen müşteri için saati elle kapatma. Bu, saati bütün ustalar için kapatır</li>
+        <li>Bir günün bütün saatlerini tek seferde kapatma</li>
+      </ul></div>
+    <div>
+      <h3>Özel gün</h3><p>Bayram, tatil ya da erken kapanış. “Yarın kapalı” veya seçtiğiniz tarihe özel saat.</p><br>
+      <h3>Çalışma saatleri</h3><p>Haftanın her günü için ayrı açılış ve kapanış.</p><br>
+      <h3>Hizmetler ve fiyatlar</h3><p>Hizmet ekler, fiyatını ve süresini değiştirir, istemediğinizi geçici olarak gizlersiniz.</p><br>
+      <h3>Ustalar</h3><p>Yeni usta ekler, bilgilerini düzenler, ayrılanı çıkarırsınız.</p>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <h2>Müşteri dükkâna gelmeden sizi tanır</h2>
+  <dl class="rows">
+    <div><dt>Canlı durum kartı</dt><dd>Açık mısınız, kaçta kapanıyorsunuz, en erken randevu ne zaman? Siteye giren ilk ekranda görür.</dd></div>
+    <div><dt>Net fiyat listesi</dt><dd>Her hizmetin içeriği, süresi ve fiyatı yazar. Fiyat sormak için mesaj atmaya gerek kalmaz.</dd></div>
+    <div><dt>Kendiliğinden paket önerisi</dt><dd>Saç ve sakalı ayrı ayrı seçen müşteriye paketin ne kadar avantajlı olduğu gösterilir. Tek dokunuşla pakete geçer.</dd></div>
+    <div><dt>Kesim rehberi</dt><dd>Fotoğraflı stiller: hangi yüze ve saça uyar, kaç haftada bir yenilenir.</dd></div>
+    <div><dt>Sana uygun kesimi bul</dt><dd>Müşteri yüz şekli, saç yapısı ve günlük tarzıyla ilgili üç soruyu yanıtlar. Site ona bir kesim ve sakal önerir.</dd></div>
+    <div><dt>Usta tanıtımları</dt><dd>Her ustanın deneyimi, uzmanlığı ve o anki müsaitliği.</dd></div>
+    <div><dt>Mekân, yorumlar ve yol tarifi</dt><dd>Dükkânınız ve müşteri yorumlarınız tek sayfada. Yol tarifi düğmesi doğrudan Google Haritalar’ı açar.</dd></div>
+  </dl>
+</div></section>
+
+<section class="coal"><div class="in">
+  <h2>Gün içinde sizden istenen çok az</h2>
+  <ul class="day">
+    <li><b>Sabah</b><span>Paneli açıp günün randevularına bakın. İzinli usta varsa kapatın.</span></li>
+    <li><b>Gün içinde</b><span>Telefonla ya da kapıdan aldığınız randevunun saatini panelden kapatın.</span></li>
+    <li><b>Müşteri vazgeçerse</b><span>Randevuyu panelden iptal edin. Atlarsanız saat boş yere kapalı kalır.</span></li>
+    <li><b>Akşam</b><span>Ertesi gün farklı çalışacaksanız Özel Gün’den saati girin.</span></li>
+  </ul>
+</div></section>
+
+<section><div class="in two">
+  <div><h2>Açıkça bilmeniz gerekenler</h2></div>
+  <div>
+    <h3>Saat, müşteri düğmeye basınca kapanır</h3><p>WhatsApp mesajını göndermeyi unutan olabilir. Panelde görünüp mesajı gelmeyen randevuyu siz iptal edersiniz.</p><br>
+    <h3>İptal müşteriye bildirilmez</h3><p>Siz iptal ederseniz müşteriye WhatsApp’tan kendiniz haber verirsiniz.</p><br>
+    <h3>Otomatik hatırlatma yok</h3><p>Sistem şu an SMS veya hatırlatma mesajı göndermiyor.</p><br>
+    <h3>Ödeme dükkânda alınır</h3><p>Site tutarı gösterir, internetten ödeme almaz.</p>
+  </div>
+</div></section>
+
+<footer class="gold"><div class="in two">
+  <h2>Sitenin size göre hazırlanması için gerekenler</h2>
+  <p>Dükkânın adı, adresi, telefonu ve çalışma saatleri. Hizmetler, süreleri ve fiyatları. Ustaların adları ve uzmanlıkları. Dükkândan birkaç fotoğraf ve gerçek müşteri yorumlarınız. Tanıtım sitesindeki yorumlar, rakamlar ve iletişim bilgileri örnektir, yerlerine sizinkiler girilir.</p>
+</div></footer>
+</body>
+</html>
