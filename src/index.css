@@ -187,3 +187,13 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Netlify'ın ücretsiz hesapta sağ alta koyduğu rozet randevu düğmelerini örtmesin; rozet yoksa boşluk da yok */
+:root:has(#nl-badge-frame) :is(.badge-bar, .badge-room) {
+  padding-bottom: 60px;
+}
+@media (min-width: 640px) {
+  :root:has(#nl-badge-frame) .badge-bar {
+    padding: 0 200px 0 0;
+  }
+}

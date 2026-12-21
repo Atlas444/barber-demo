@@ -255,7 +255,7 @@ export function BookingSection() {
           <motion.a
             href="#randevu"
             onClick={() => b.setStep(0)}
-            className="fixed inset-x-0 bottom-0 z-40 border-t border-gold/40 bg-raised/95 backdrop-blur-md"
+            className="badge-bar fixed inset-x-0 bottom-0 z-40 border-t border-gold/40 bg-raised/95 backdrop-blur-md"
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
@@ -289,7 +289,7 @@ export function BookingDrawer() {
             aria-modal
             aria-label="Randevu al"
             tabIndex={-1}
-            className="absolute inset-y-0 right-0 flex w-full max-w-[500px] flex-col border-l border-line bg-gradient-to-b from-raised to-coal shadow-[inset_1px_1px_0_rgba(255,255,255,.06)]"
+            className="badge-room absolute inset-y-0 right-0 flex w-full max-w-[500px] flex-col border-l border-line bg-gradient-to-b from-raised to-coal shadow-[inset_1px_1px_0_rgba(255,255,255,.06)]"
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
